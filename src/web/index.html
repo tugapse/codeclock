@@ -143,6 +143,8 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 12px; margin
 #blocks { overflow-x: auto; }
 .dur-sm { display: none; font-size: 12px; }
 @media (max-width: 720px) { .dur-sm { display: block; } td.time .badge { display: table; margin: 2px 0 0; } }
+tr.sub td.time { padding-left: 22px; color: var(--text-2); }
+.count { font-size: 11px; color: var(--text-3); margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -220,6 +222,7 @@ const state = {
   ranks: new Map(),   // project -> all-time rank (stable colors)
   first: null,        // first block start (s)
   editing: null,      // block id
+  expanded: new Set(), // merged block groups shown open (keyed by their oldest block id)
   machine: null,      // machine filter
   machines: [],
   sync: { enabled: false },
@@ -626,17 +629,61 @@ function renderBlocks(agg) {
   const t = document.createElement("table");
   t.innerHTML = `<thead><tr><th>Time</th><th class="num hide-sm">Duration</th><th>Project</th><th class="hide-sm">Editor</th><th></th></tr></thead>`;
   const tb = t.createTBody();
-  let lastDay = null;
+  // Merge runs of consecutive blocks that look the same (project, editor, machine, day).
+  const groups = [];
   for (const b of [...agg.blocks].reverse()) {
     const day = startOfDay(fromSec(b.start)).getTime();
-    if (state.view === "week" && day !== lastDay) {
+    const g = groups[groups.length - 1];
+    if (g && g.day === day && g.project === b.project && g.editor === b.editor && g.machine === b.machine) g.blocks.push(b);
+    else groups.push({ day, project: b.project, editor: b.editor, machine: b.machine, blocks: [b] });
+  }
+  let lastDay = null;
+  for (const g of groups) {
+    if (state.view === "week" && g.day !== lastDay) {
       const h = tb.insertRow(); h.className = "day-h";
-      const c = h.insertCell(); c.colSpan = 5; c.textContent = F.full.format(new Date(day));
-      lastDay = day;
+      const c = h.insertCell(); c.colSpan = 5; c.textContent = F.full.format(new Date(g.day));
+      lastDay = g.day;
     }
-    tb.appendChild(state.editing === b.id ? editRow(b) : viewRow(b));
+    if (g.blocks.length === 1) { const b = g.blocks[0]; tb.appendChild(state.editing === b.id ? editRow(b) : viewRow(b)); continue; }
+    const key = g.blocks[g.blocks.length - 1].id;
+    const open = state.expanded.has(key) || g.blocks.some((b) => b.id === state.editing);
+    tb.appendChild(groupRow(g, key, open));
+    if (open) for (const b of g.blocks) {
+      const r = state.editing === b.id ? editRow(b) : viewRow(b);
+      r.classList.add("sub"); tb.appendChild(r);
+    }
   }
   box.replaceChildren(t);
+}
+
+function groupRow(g, key, open) {
+  const first = g.blocks[g.blocks.length - 1], last = g.blocks[0];
+  const total = g.blocks.reduce((s, b) => s + (b.end - b.start), 0);
+  const tr = document.createElement("tr");
+  const c1 = tr.insertCell(); c1.className = "time";
+  c1.textContent = `${F.hm.format(fromSec(first.start))} – ${F.hm.format(fromSec(last.end))}`;
+  if (g.blocks.some((b) => b.id === state.live.block)) {
+    const s = document.createElement("span"); s.className = "badge"; s.textContent = "counting"; c1.appendChild(s);
+  }
+  const n = document.createElement("span"); n.className = "count"; n.textContent = `${g.blocks.length} blocks`; c1.appendChild(n);
+  const d = document.createElement("div"); d.className = "dur-sm muted"; d.textContent = dur(total); c1.appendChild(d);
+  const c2 = tr.insertCell(); c2.className = "num hide-sm"; c2.textContent = dur(total);
+  const c3 = tr.insertCell(), name = document.createElement("div"); name.className = "pname";
+  const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = colorOf(g.project);
+  const nm = document.createElement("span"); nm.textContent = g.project;
+  name.append(sw, nm); c3.appendChild(name);
+  const c4 = tr.insertCell(); c4.className = "hide-sm muted";
+  c4.textContent = state.machines.length > 1 ? `${g.editor} · ${g.machine}` : g.editor;
+  const c5 = tr.insertCell(); c5.className = "actions";
+  const t = Object.assign(document.createElement("button"), { className: "btn", textContent: open ? "Hide" : "Show" });
+  t.setAttribute("aria-expanded", String(open));
+  t.addEventListener("click", () => {
+    if (open) { state.expanded.delete(key); if (g.blocks.some((b) => b.id === state.editing)) state.editing = null; }
+    else state.expanded.add(key);
+    render();
+  });
+  c5.appendChild(t);
+  return tr;
 }
 
 function viewRow(b) {
