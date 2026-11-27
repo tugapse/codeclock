@@ -6,10 +6,16 @@
 //!   is taken off (the block ends at the last input).
 //! - A gap between samples much longer than the sample interval (suspend, a frozen process)
 //!   is never counted.
+//! - Coming back to the same project in the same editor within `RESUME_GAP` of the last
+//!   block carries that block on, so a quick look at the terminal or the browser does not
+//!   split the work; that short absence counts.
 
 use anyhow::Result;
 
 use crate::store::Sink;
+
+/// Longest absence from the editor after which the previous block is carried on.
+pub const RESUME_GAP: i64 = 120;
 
 /// What the samplers saw at one instant.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -99,7 +105,19 @@ impl Tracker {
                     sink.set_end(cur.id, now)?;
                 }
                 None => {
-                    let id = sink.open_block(&work.project, &work.editor, now)?;
+                    // Never carry a block on across a suspend.
+                    let resumed = if suspended {
+                        None
+                    } else {
+                        sink.resumable(&work.project, &work.editor, now - RESUME_GAP)?
+                    };
+                    let id = match resumed {
+                        Some(id) => {
+                            sink.set_end(id, now)?;
+                            id
+                        }
+                        None => sink.open_block(&work.project, &work.editor, now)?,
+                    };
                     self.current =
                         Some(Current { id, project: work.project.clone(), start: now, end: now });
                 }
@@ -178,6 +196,49 @@ mod tests {
             }
         });
         assert_eq!(s.project_total("shop").unwrap(), 95);
+    }
+
+    fn away() -> Observation {
+        Observation { work: None, idle_secs: Some(0), locked: false }
+    }
+
+    #[test]
+    fn short_absence_carries_the_block_on() {
+        let (mut t, mut s) = (Tracker::new(300, 5), Store::in_memory().unwrap());
+        // A minute in the terminal between two stretches of editing.
+        run(&mut t, &mut s, 0, 300, |now| if (100..160).contains(&now) { away() } else { work("shop") });
+        let blocks = s.blocks(0, 1000).unwrap();
+        assert_eq!(blocks.len(), 1);
+        assert_eq!((blocks[0].start, blocks[0].end), (0, 300));
+        assert_eq!(t.current_block(), Some(blocks[0].id));
+    }
+
+    #[test]
+    fn long_absence_starts_a_new_block() {
+        let (mut t, mut s) = (Tracker::new(300, 5), Store::in_memory().unwrap());
+        run(&mut t, &mut s, 0, 500, |now| if (100..300).contains(&now) { away() } else { work("shop") });
+        assert_eq!(s.blocks(0, 1000).unwrap().len(), 2);
+        assert_eq!(s.project_total("shop").unwrap(), 95 + 200);
+    }
+
+    #[test]
+    fn another_project_in_between_is_not_merged_over() {
+        let (mut t, mut s) = (Tracker::new(300, 5), Store::in_memory().unwrap());
+        run(&mut t, &mut s, 0, 150, |now| match now {
+            0..50 => work("shop"),
+            50..100 => work("web"),
+            _ => work("shop"),
+        });
+        assert_eq!(s.blocks(0, 1000).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn a_restart_carries_the_block_on() {
+        let mut s = Store::in_memory().unwrap();
+        run(&mut Tracker::new(300, 5), &mut s, 0, 100, |_| work("shop"));
+        run(&mut Tracker::new(300, 5), &mut s, 130, 200, |_| work("shop"));
+        assert_eq!(s.blocks(0, 1000).unwrap().len(), 1);
+        assert_eq!(s.project_total("shop").unwrap(), 200);
     }
 
     #[test]

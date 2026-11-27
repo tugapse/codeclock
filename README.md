@@ -10,7 +10,7 @@ It does not depend on any editor or desktop: it is a small standalone Rust progr
 
 ## How time is counted
 
-- **Only real editor work counts.** Time in a browser, a terminal, or the app you are testing does not count, even if the editor is open behind it.
+- **Only real editor work counts.** Time in a browser, a terminal, or the app you are testing does not count, even if the editor is open behind it. The exception is a quick look away: coming back to the same project in the same editor within 2 minutes carries the block on, and those minutes count.
 - **Short pauses count.** Stopping to read or think for a few minutes is part of the work.
 - **Long pauses are taken off completely.** Once you have been idle for 5 minutes (configurable), the whole pause is removed, not just the part after the limit. The block ends at your last input.
 - **A locked screen or a suspended machine never counts.**

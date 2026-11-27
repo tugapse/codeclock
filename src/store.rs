@@ -28,6 +28,9 @@ pub trait Sink {
     fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64>;
     /// Moves the end of a block.
     fn set_end(&mut self, id: i64, end: i64) -> Result<()>;
+    /// This machine's latest block, when it is for `project` in `editor` and ended at or
+    /// after `since`: the block a short absence can carry on.
+    fn resumable(&mut self, project: &str, editor: &str, since: i64) -> Result<Option<i64>>;
 }
 
 /// A change to a block, as written to and read from the sync files.
@@ -364,6 +367,19 @@ impl Sink for Store {
             params![id, end, clock()],
         )?;
         Ok(())
+    }
+
+    fn resumable(&mut self, project: &str, editor: &str, since: i64) -> Result<Option<i64>> {
+        let last: Option<(i64, String, String, i64)> = self
+            .conn
+            .query_row(
+                "SELECT id, project, editor, end FROM blocks WHERE machine = ?1 AND deleted = 0
+                  ORDER BY end DESC, id DESC LIMIT 1",
+                params![self.machine],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?;
+        Ok(last.filter(|(_, p, e, end)| p == project && e == editor && *end >= since).map(|(id, ..)| id))
     }
 }
 
