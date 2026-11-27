@@ -58,7 +58,10 @@ codeclock report --all       # all time
 codeclock status             # what it sees now: window, editor, project, idle time, lock
 codeclock open               # open the history dashboard in the browser
 codeclock sync               # sync with your other machines now
+codeclock run                # the tracker itself, with the tray icon (the service starts it for you)
 ```
+
+Running `codeclock` with no command shows the help.
 
 The tray icon shows the current project, today's time and the project's all-time total in its tooltip and menu.
 

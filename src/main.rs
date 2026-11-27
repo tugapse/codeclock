@@ -15,7 +15,7 @@ mod web;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 
 use config::Config;
 use report::fmt_dur;
@@ -44,7 +44,7 @@ enum SyncAction {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run in the background with the tray icon (the default)
+    /// Run the tracker with the tray icon (what the service starts)
     Run,
     /// Time per project today (or this week, or all time)
     Report {
@@ -84,8 +84,12 @@ enum Command {
 fn main() -> Result<()> {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     let cli = Cli::parse();
+    let Some(command) = cli.command else {
+        Cli::command().print_help()?;
+        return Ok(());
+    };
     legacy::migrate();
-    match cli.command.unwrap_or(Command::Run) {
+    match command {
         Command::Run => daemon::run(Config::load()?),
         Command::Report { week, all, offline } => report_cmd(week, all, offline),
         Command::Sync { action } => sync_cmd(action),
