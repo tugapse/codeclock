@@ -130,6 +130,8 @@
     if (!ev.target.closest || !ev.target.closest("#csv")) return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
+    document.getElementById("export-list").hidden = true;
+    document.getElementById("export-btn").setAttribute("aria-expanded", "false");
     const m = /d=(\d{4}-\d{2}-\d{2})/.exec(location.hash);
     const field = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
     const pad = (n) => String(n).padStart(2, "0");

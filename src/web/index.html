@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>codeclock history</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%232a78d6'/%3E%3Cpath d='M6 4.5v7l5.5-3.5z' fill='white'/%3E%3C/svg%3E">
-<style>
+<style id="tokens">
 :root {
   color-scheme: light;
   --bg: #f4f3f0;
@@ -44,6 +44,8 @@
   --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
   --other: #6f6e69;
 }
+</style>
+<style>
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
@@ -145,6 +147,13 @@ details summary { cursor: pointer; color: var(--text-2); font-size: 12px; margin
 @media (max-width: 720px) { .dur-sm { display: block; } td.time .badge { display: table; margin: 2px 0 0; } }
 tr.sub td.time { padding-left: 22px; color: var(--text-2); }
 .count { font-size: 11px; color: var(--text-3); margin-left: 6px; }
+.menu { position: relative; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 3; min-width: 220px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+.menu-list button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text);
+  font: inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.menu-list button:hover, .menu-list button:focus-visible { background: var(--hover); outline: none; }
+.menu-list small { display: block; color: var(--text-3); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -170,7 +179,14 @@ tr.sub td.time { padding-left: 22px; color: var(--text-2); }
     <select class="machine" id="machine" aria-label="Machine"></select>
     <span class="filter" id="filter"><span class="sw" id="filter-sw"></span><span id="filter-name"></span><button id="filter-x" aria-label="Show all projects">×</button></span>
     <span class="spacer"></span>
-    <button class="btn" id="csv">Export CSV</button>
+    <div class="menu" id="export">
+      <button class="btn" id="export-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="export-list">Export ▾</button>
+      <div class="menu-list" id="export-list" role="menu" hidden>
+        <button role="menuitem" id="csv">CSV<small>every block of the period</small></button>
+        <button role="menuitem" id="md">Markdown<small>report of what is on screen</small></button>
+        <button role="menuitem" id="html">HTML page<small>report with the chart, one file</small></button>
+      </div>
+    </div>
   </div>
 
   <div class="tiles">
@@ -450,28 +466,53 @@ function render() {
   $("filter").classList.toggle("on", !!state.project);
   if (state.project) { $("filter-name").textContent = state.project; $("filter-sw").style.background = colorOf(state.project); }
 
-  const total = agg.totals.reduce((s, [, t]) => s + t, 0);
-  $("t-total").textContent = dur(total);
-  $("t-days").textContent = String(agg.days);
-  $("t-avg").textContent = agg.days ? dur(total / agg.days) : "–";
-  if (state.project) {
-    $("t-top-k").textContent = "Share of all projects";
-    const all = state.blocks.filter((b) => !state.machine || b.machine === state.machine)
-      .reduce((s, b) => s + clip(b, sec(f.from), sec(f.to)), 0);
-    $("t-top").textContent = all ? `${Math.round((100 * total) / all)}%` : "–";
-  } else {
-    $("t-top-k").textContent = "Top project";
-    $("t-top").textContent = agg.totals[0] ? agg.totals[0][0] : "–";
-  }
-
-  const unit = { day: "per hour", week: "per day", month: "per day", year: "per month" }[state.view]
-    || (f.buckets.length && f.buckets[0].e - f.buckets[0].s > 40 * 864e5 ? "per year" : "per month");
-  $("chart-title").textContent = `Time ${unit}${state.project ? ` · ${state.project}` : ""}`;
+  const sum = summary(f, agg);
+  $("t-total").textContent = sum.tiles[0][1];
+  $("t-days").textContent = sum.tiles[1][1];
+  $("t-avg").textContent = sum.tiles[2][1];
+  [$("t-top-k").textContent, $("t-top").textContent] = sum.tiles[3];
+  $("chart-title").textContent = chartTitle(f);
 
   renderChart(agg);
-  renderProjects(agg, total);
+  renderProjects(agg, sum.total);
   renderBlocks(agg);
   writeHash();
+}
+
+// The four tiles, as [label, value], plus the total in seconds.
+function summary(f, agg) {
+  const total = agg.totals.reduce((s, [, t]) => s + t, 0);
+  let top;
+  if (state.project) {
+    const all = state.blocks.filter((b) => !state.machine || b.machine === state.machine)
+      .reduce((s, b) => s + clip(b, sec(f.from), sec(f.to)), 0);
+    top = ["Share of all projects", all ? `${Math.round((100 * total) / all)}%` : "–"];
+  } else {
+    top = ["Top project", agg.totals[0] ? agg.totals[0][0] : "–"];
+  }
+  return {
+    total,
+    tiles: [["Total", dur(total)], ["Active days", String(agg.days)],
+      ["Average per active day", agg.days ? dur(total / agg.days) : "–"], top],
+  };
+}
+
+function chartTitle(f) {
+  const unit = { day: "per hour", week: "per day", month: "per day", year: "per month" }[state.view]
+    || (f.buckets.length && f.buckets[0].e - f.buckets[0].s > 40 * 864e5 ? "per year" : "per month");
+  return `Time ${unit}${state.project ? ` · ${state.project}` : ""}`;
+}
+
+// Runs of consecutive blocks that look the same (project, editor, machine, day), oldest first.
+function groupsOf(blocks) {
+  const groups = [];
+  for (const b of [...blocks].sort((x, y) => x.start - y.start)) {
+    const day = startOfDay(fromSec(b.start)).getTime();
+    const g = groups[groups.length - 1];
+    if (g && g.day === day && g.project === b.project && g.editor === b.editor && g.machine === b.machine) g.blocks.push(b);
+    else groups.push({ day, project: b.project, editor: b.editor, machine: b.machine, blocks: [b] });
+  }
+  return groups;
 }
 
 function series(agg) {
@@ -629,14 +670,8 @@ function renderBlocks(agg) {
   const t = document.createElement("table");
   t.innerHTML = `<thead><tr><th>Time</th><th class="num hide-sm">Duration</th><th>Project</th><th class="hide-sm">Editor</th><th></th></tr></thead>`;
   const tb = t.createTBody();
-  // Merge runs of consecutive blocks that look the same (project, editor, machine, day).
-  const groups = [];
-  for (const b of [...agg.blocks].reverse()) {
-    const day = startOfDay(fromSec(b.start)).getTime();
-    const g = groups[groups.length - 1];
-    if (g && g.day === day && g.project === b.project && g.editor === b.editor && g.machine === b.machine) g.blocks.push(b);
-    else groups.push({ day, project: b.project, editor: b.editor, machine: b.machine, blocks: [b] });
-  }
+  // Merged runs of identical blocks, newest first (and newest first inside each run).
+  const groups = groupsOf(agg.blocks).reverse().map((g) => ({ ...g, blocks: g.blocks.reverse() }));
   let lastDay = null;
   for (const g of groups) {
     if (state.view === "week" && g.day !== lastDay) {
@@ -757,6 +792,193 @@ async function removeBlock(b) {
   } catch (x) { toast(x.message); }
 }
 
+// ---------- export: Markdown and a one-file HTML page of what is on screen ----------
+// Same period, project and machine filters as the page, so the numbers match it.
+function report() {
+  const f = frame(), agg = aggregate(f), sum = summary(f, agg);
+  const from = sec(f.from), to = sec(f.to), p2 = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const many = state.machines.length > 1;
+  const groups = ["day", "week"].includes(state.view) ? groupsOf(agg.blocks).map((g) => ({
+    ...g,
+    start: Math.max(g.blocks[0].start, from),
+    end: Math.min(g.blocks[g.blocks.length - 1].end, to),
+    secs: g.blocks.reduce((s, b) => s + clip(b, from, to), 0),
+    where: many ? `${g.editor} · ${g.machine}` : g.editor,
+    live: g.blocks.some((b) => b.id === state.live.block),
+  })) : null;
+  const now = new Date();
+  return {
+    label: f.label,
+    filters: [state.project && `Project: ${state.project}`, state.machine && `Machine: ${state.machine}`].filter(Boolean),
+    sum,
+    projects: agg.totals.map(([p, t]) => ({ name: p, secs: t, share: sum.total ? Math.round((100 * t) / sum.total) : 0 })),
+    chartTitle: chartTitle(f),
+    names: series(agg),
+    buckets: agg.buckets.filter((k) => k.sum),
+    groups,
+    weekly: state.view === "week",
+    file: `codeclock-${ymd(f.from)}-${ymd(addDays(f.to, -1))}`,
+    generated: `${F.full.format(now)}, ${F.hm.format(now)}`,
+  };
+}
+
+const mdEsc = (s) => String(s).replace(/[\\`*_{}[\]<>|#]/g, "\\$&");
+const mdRow = (cells) => `| ${cells.join(" | ")} |`;
+
+function toMarkdown(r) {
+  const out = [`# codeclock · ${mdEsc(r.label)}`, ""];
+  if (r.filters.length) out.push(r.filters.map(mdEsc).join(" · "), "");
+  out.push(mdRow(r.sum.tiles.map(([k]) => k)), mdRow(r.sum.tiles.map(() => "---")), mdRow(r.sum.tiles.map(([, v]) => mdEsc(v))), "");
+  out.push("## Projects", "");
+  if (!r.projects.length) out.push("No time in this period.", "");
+  else {
+    out.push(mdRow(["Project", "Time", "Share"]), mdRow(["---", "---:", "---:"]));
+    for (const p of r.projects) out.push(mdRow([mdEsc(p.name), dur(p.secs), `${p.share}%`]));
+    out.push("");
+  }
+  if (r.buckets.length) {
+    const cols = r.names.length > 1 ? r.names : [];
+    out.push(`## ${mdEsc(r.chartTitle)}`, "");
+    out.push(mdRow(["Period", ...cols.map(mdEsc), "Total"]), mdRow(["---", ...cols.map(() => "---:"), "---:"]));
+    for (const k of r.buckets) out.push(mdRow([k.long, ...cols.map((n) => (k.by.get(n) ? dur(k.by.get(n)) : "")), dur(k.sum)]));
+    out.push("");
+  }
+  if (r.groups && r.groups.length) {
+    out.push("## Blocks", "");
+    let day = null;
+    for (const g of r.groups) {
+      if (g.day !== day) {
+        if (day !== null) out.push("");
+        if (r.weekly) out.push(`### ${F.full.format(new Date(g.day))}`, "");
+        out.push(mdRow(["Time", "Duration", "Project", "Editor"]), mdRow(["---", "---:", "---", "---"]));
+        day = g.day;
+      }
+      const n = g.blocks.length > 1 ? ` (${g.blocks.length} blocks)` : "";
+      const live = g.live ? " (counting)" : "";
+      out.push(mdRow([`${F.hm.format(fromSec(g.start))} – ${F.hm.format(fromSec(g.end))}${n}${live}`, dur(g.secs), mdEsc(g.project), mdEsc(g.where)]));
+    }
+    out.push("");
+  }
+  out.push(`_Generated by codeclock on ${r.generated}._`, "");
+  return out.join("\n");
+}
+
+const htmlEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const EXPORT_CSS = `
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, sans-serif; font-variant-numeric: tabular-nums; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+h3 { font-size: 12px; color: var(--text-2); margin: 14px 0 4px; }
+.sub { color: var(--text-2); margin: 2px 0 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.tile .k { color: var(--text-2); font-size: 12px; }
+.tile .v { font-size: 22px; font-weight: 650; margin-top: 2px; overflow-wrap: anywhere; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--text-3); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 14px; color: var(--text-2); font-size: 12px; }
+.legend span, .pname { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--text-3); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; white-space: nowrap; }
+.time { white-space: nowrap; }
+.blocks { table-layout: fixed; min-width: 560px; }
+.blocks th:nth-child(1) { width: 34%; } .blocks th:nth-child(2) { width: 13%; } .blocks th:nth-child(3) { width: 28%; }
+.share { width: 30%; }
+.bar { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; }
+.muted, .count { color: var(--text-3); }
+.count { font-size: 11px; margin-left: 6px; }
+.empty { color: var(--text-3); padding: 14px 0; text-align: center; }
+footer { color: var(--text-3); font-size: 12px; margin-top: 18px; }
+@media (max-width: 720px) { .tiles { grid-template-columns: repeat(2, 1fr); } .share { display: none; } }
+@media print { body { background: #fff; } main { padding: 0; } .card, .tile { break-inside: avoid; } }
+`;
+
+function toHtml(r) {
+  const sw = (c) => `<span class="sw" style="background:${c}"></span>`;
+  const pname = (p) => `<span class="pname">${sw(colorOf(p))}<span>${htmlEsc(p)}</span></span>`;
+  const tiles = r.sum.tiles.map(([k, v]) => `<div class="tile"><div class="k">${htmlEsc(k)}</div><div class="v">${htmlEsc(v)}</div></div>`).join("");
+
+  // The chart as drawn on the page, without its hover targets.
+  let chart = "";
+  const svg = $("chart").querySelector("svg");
+  if (svg && r.buckets.length) {
+    const c = svg.cloneNode(true);
+    c.querySelectorAll("[tabindex]").forEach((e) => e.remove());
+    c.removeAttribute("width"); c.removeAttribute("height");
+    const legend = r.names.length > 1
+      ? `<div class="legend">${r.names.map((n) => `<span>${sw(swatch(n))}${htmlEsc(n)}</span>`).join("")}</div>` : "";
+    const cols = r.names.length > 1 ? r.names : [];
+    const rows = r.buckets.map((k) => `<tr><td class="time">${htmlEsc(k.long)}</td>${cols.map((n) => `<td class="num">${k.by.get(n) ? dur(k.by.get(n)) : ""}</td>`).join("")}<td class="num">${dur(k.sum)}</td></tr>`).join("");
+    chart = `<section class="card"><h2>${htmlEsc(r.chartTitle)}</h2><div class="chart">${c.outerHTML}</div>${legend}
+<div class="scroll"><table><thead><tr><th>Period</th>${cols.map((n) => `<th class="num">${htmlEsc(n)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  const projects = r.projects.length
+    ? `<table><thead><tr><th>Project</th><th class="share">Share</th><th class="num">Time</th></tr></thead><tbody>${r.projects.map((p) =>
+      `<tr><td>${pname(p.name)}</td><td class="share"><div class="bar"><i style="width:${p.share}%;background:${colorOf(p.name)}"></i></div></td><td class="num">${dur(p.secs)} <span class="muted">${p.share}%</span></td></tr>`).join("")}</tbody></table>`
+    : `<div class="empty">No time in this period.</div>`;
+
+  let blocks = "";
+  if (r.groups && r.groups.length) {
+    const parts = [];
+    let day = null;
+    for (const g of r.groups) {
+      if (g.day !== day) {
+        if (day !== null) parts.push("</tbody></table>");
+        if (r.weekly) parts.push(`<h3>${htmlEsc(F.full.format(new Date(g.day)))}</h3>`);
+        parts.push(`<table class="blocks"><thead><tr><th>Time</th><th class="num">Duration</th><th>Project</th><th>Editor</th></tr></thead><tbody>`);
+        day = g.day;
+      }
+      const n = g.blocks.length > 1 ? `<span class="count">${g.blocks.length} blocks</span>` : "";
+      const live = g.live ? `<span class="count">counting</span>` : "";
+      parts.push(`<tr><td class="time">${F.hm.format(fromSec(g.start))} – ${F.hm.format(fromSec(g.end))}${n}${live}</td><td class="num">${dur(g.secs)}</td><td>${pname(g.project)}</td><td class="muted">${htmlEsc(g.where)}</td></tr>`);
+    }
+    parts.push("</tbody></table>");
+    blocks = `<section class="card"><h2>Blocks</h2><div class="scroll">${parts.join("")}</div></section>`;
+  }
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>codeclock · ${htmlEsc(r.label)}</title>
+<style>${$("tokens").textContent}</style>
+<style>${EXPORT_CSS}</style>
+</head>
+<body>
+<main>
+<h1>codeclock · ${htmlEsc(r.label)}</h1>
+<p class="sub">${r.filters.length ? htmlEsc(r.filters.join(" · ")) : "All projects"}</p>
+<div class="tiles">${tiles}</div>
+${chart}
+<section class="card"><h2>Projects</h2>${projects}</section>
+${blocks}
+<footer>Generated by codeclock on ${htmlEsc(r.generated)}.</footer>
+</main>
+</body>
+</html>
+`;
+}
+
+function download(name, type, text) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 let toastTimer;
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.style.display = "block";
@@ -791,12 +1013,38 @@ $("today").addEventListener("click", () => { state.anchor = new Date(); state.ed
 $("sync").addEventListener("click", syncNow);
 $("machine").addEventListener("change", (e) => { state.machine = e.target.value || null; state.editing = null; render(); });
 $("filter-x").addEventListener("click", () => { state.project = null; render(); });
+function setMenu(open) {
+  $("export-list").hidden = !open;
+  $("export-btn").setAttribute("aria-expanded", String(open));
+  if (open) $("export-list").querySelector("button").focus();
+}
+$("export-btn").addEventListener("click", () => setMenu($("export-list").hidden));
+document.addEventListener("click", (e) => { if (!e.target.closest("#export")) setMenu(false); });
+$("export-list").addEventListener("keydown", (e) => {
+  const items = [...$("export-list").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+  }
+  if (e.key === "Escape") { setMenu(false); $("export-btn").focus(); }
+});
 $("csv").addEventListener("click", () => {
+  setMenu(false);
   const f = frame();
   location.href = `/api/export.csv?from=${sec(f.from)}&to=${sec(f.to)}`;
 });
+$("md").addEventListener("click", () => {
+  setMenu(false);
+  const r = report();
+  download(`${r.file}.md`, "text/markdown", toMarkdown(r));
+});
+$("html").addEventListener("click", () => {
+  setMenu(false);
+  const r = report();
+  download(`${r.file}.html`, "text/html", toHtml(r));
+});
 document.addEventListener("keydown", (e) => {
-  if (e.target.closest("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest("input, textarea, select, .menu") || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "ArrowLeft" && !$("prev").disabled) $("prev").click();
   if (e.key === "ArrowRight" && !$("next").disabled) $("next").click();
 });

@@ -72,7 +72,10 @@ The service serves a dashboard at <http://127.0.0.1:8417>. Open it with `codeclo
 - **Periods:** day, week, month, year or all time, with ‹ › (or the arrow keys) to move between them. Click a bar to open that day or month.
 - **Projects and machines:** totals and share for the period. Click a project to show only that one; pick a machine to see only its time.
 - **Blocks:** in day and week views, every block can be edited (start, end, project) or deleted. The block being counted right now cannot be changed until it ends, and edits that would overlap another block of the same project are refused.
-- **Export CSV:** the blocks of the period on screen, clipped to it, so the durations add up to the totals shown.
+- **Export:**
+  - **CSV:** every block of the period on screen, clipped to it, so the durations add up to the totals shown.
+  - **Markdown:** a report of what is on screen, with the project and machine filters applied: the totals, the projects, the time per hour, day or month, and in day and week views the blocks.
+  - **HTML page:** the same report as a single file with the chart. It works offline, follows the light or dark setting, and prints cleanly.
 
 | Day view with its blocks | Year view, dark mode | On a phone |
 | --- | --- | --- |
