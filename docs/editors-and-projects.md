@@ -52,7 +52,7 @@ Each project is named after its git repository, read from the `origin` remote in
 
 ```toml
 project_roots = ["~/Code"]                    # Linux
-project_roots = ["C:/Users/you/source/repos"] # Windows, when supported
+project_roots = ["C:/Users/you/source/repos"] # Windows
 ```
 
 Because names come from git, the same repository counts as one project everywhere.

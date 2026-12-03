@@ -9,7 +9,6 @@ chrono = "0.4.45"
 clap = { version = "4.6.8", features = ["derive"] }
 dirs = "7.0.0"
 env_logger = "0.11.11"
-ksni = { version = "0.3.7", default-features = false, features = ["blocking", "async-io"] }
 log = "0.4.35"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -17,10 +16,33 @@ serde_json = "1.0.154"
 signal-hook = "0.3"
 tiny_http = "0.12"
 toml = "1.2.1"
+
+# Linux desktops: focus through X11 or KWin, idle and lock through D-Bus and Wayland,
+# the tray icon through StatusNotifierItem.
+[target.'cfg(unix)'.dependencies]
+ksni = { version = "0.3.7", default-features = false, features = ["blocking", "async-io"] }
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 x11rb = "0.14.0"
 zbus = "5"
+
+# Windows: focus, idle, lock, the notification-area icon and the autostart entry, all Win32.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

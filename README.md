@@ -2,7 +2,7 @@
 
 codeclock measures how long you really spend coding on each project. It runs in the background and counts only while your editor has focus, the screen is unlocked, and you have used the keyboard or mouse in the last 5 minutes, so browsing, meetings and coffee breaks never inflate the numbers.
 
-It does not depend on any editor or desktop: it is a small standalone Rust program for Linux, with an optional tray icon, a local history dashboard and optional syncing between your machines.
+It does not depend on any editor or desktop: it is a small standalone Rust program for Linux and Windows, with an optional tray icon, a local history dashboard and optional syncing between your machines.
 
 ![The history dashboard, week view](docs/images/week.png)
 
@@ -24,7 +24,8 @@ It does not depend on any editor or desktop: it is a small standalone Rust progr
 | GNOME on Wayland | Supported for apps under XWayland (VS Code in X11 mode) |
 | KDE Plasma 5 and 6, Wayland or X11 | Supported (through a KWin script) |
 | Other X11 desktops and window managers | Supported; idle time depends on the desktop |
-| Sway, Hyprland, Windows, macOS | Not yet |
+| Windows 10 and 11 | Supported |
+| Sway, Hyprland, macOS | Not yet |
 
 Each desktop has its own small caveats (tray icons, idle time, lockers, editor flags): see [Desktops and systems](docs/desktops.md). All guides are in [docs/](docs/README.md).
 
@@ -38,6 +39,16 @@ install -m 755 target/release/codeclock ~/.local/bin/codeclock
 codeclock init-config        # writes ~/.config/codeclock/config.toml with the defaults
 codeclock install-service    # systemd user service, starts with the graphical session
 ```
+
+On Windows, build it the same way (with the MSVC toolchain) and install it with cargo, which puts it on your `PATH`:
+
+```powershell
+cargo install --path .       # into ~\.cargo\bin; Quit codeclock from its icon before reinstalling
+codeclock init-config        # writes %APPDATA%\codeclock\config.toml with the defaults
+codeclock install-service    # starts at every sign-in (HKCU\...\Run), and now, in the background
+```
+
+Your projects are probably not in `~/Code` on Windows: set `project_roots` in the config (for example `["C:/Code"]`).
 
 Check that it sees your editor. Focus a VS Code window, then from another window run:
 
@@ -97,7 +108,7 @@ Run `codeclock sync init` on every machine. Each one counts locally and syncs th
 
 ## Configuration
 
-`~/.config/codeclock/config.toml`. Every key is optional; missing keys keep their default.
+`~/.config/codeclock/config.toml` (on Windows `%APPDATA%\codeclock\config.toml`). Every key is optional; missing keys keep their default.
 
 ```toml
 idle_timeout_secs = 300      # a pause this long or longer stops counting, all of it
@@ -119,7 +130,7 @@ Other editors, how projects are found and named, and per-editor caveats: [Editor
 
 ## Data
 
-Everything is stored on your machine, in `~/.local/share/codeclock/codeclock.db` (SQLite). Each row is one continuous block of work:
+Everything is stored on your machine, in `~/.local/share/codeclock/codeclock.db` (on Windows `%LOCALAPPDATA%\codeclock\codeclock.db`), with SQLite. Each row is one continuous block of work:
 
 ```sql
 blocks(id, uuid, machine, project, editor, start, end, updated_at, deleted, synced)
@@ -136,8 +147,15 @@ rm ~/.config/systemd/user/codeclock.service ~/.local/bin/codeclock
 rm -r ~/.config/codeclock ~/.local/share/codeclock   # also deletes your recorded time
 ```
 
+On Windows, Quit codeclock from its icon, then:
+
+```powershell
+reg delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v codeclock /f
+cargo uninstall codeclock
+Remove-Item -Recurse $env:APPDATA\codeclock, $env:LOCALAPPDATA\codeclock   # also deletes your recorded time
+```
+
 ## Roadmap
 
 - Focus modules for Sway, Hyprland and GNOME on Wayland, and a basic mode for desktops without one.
-- Windows support.
 - Counting time spent by AI agents working on a project.

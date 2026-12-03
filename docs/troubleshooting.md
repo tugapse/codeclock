@@ -40,6 +40,8 @@ journalctl --user -u codeclock -f
 
 For more detail, run `systemctl --user edit codeclock`, add `Environment=RUST_LOG=debug` under `[Service]`, and restart the service.
 
+On Windows the background copy logs to `%LOCALAPPDATA%\codeclock\codeclock.log`. For more detail, Quit it from the icon and run it in a terminal with `$env:RUST_LOG = "debug"; codeclock run`.
+
 ## Trying things on a copy
 
 Set `CODECLOCK_DB=/path/to/copy.db` (and `CODECLOCK_SYNC_DIR` for a separate sync clone) for any command, for example:

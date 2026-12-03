@@ -13,7 +13,8 @@ codeclock needs three things from the desktop: which window has focus, how long 
 | Xfce, Cinnamon, MATE and other X11 desktops | Yes (X11) | Usually (`org.freedesktop.ScreenSaver`) | Depends on the locker | Usually |
 | i3 and other bare X11 window managers | Yes (X11), if the WM sets `_NET_ACTIVE_WINDOW` | Often not | Often not | Only with a tray bar |
 | Sway, Hyprland and other wlroots compositors | Not yet | Yes (Wayland `ext-idle-notify`) | Depends on the locker | With a tray bar (waybar) |
-| Windows, macOS | Not yet | Not yet | Not yet | Not yet |
+| Windows 10 and 11 | Yes (foreground window) | Yes | Yes | Yes (notification area) |
+| macOS | Not yet | Not yet | Not yet | Not yet |
 
 `codeclock status` shows which focus and idle source it picked on your machine.
 
@@ -51,9 +52,20 @@ codeclock reads logind's `LockedHint`. GNOME and KDE set it. Some standalone loc
 
 Works everywhere: a gap between two samples longer than 4 sample periods (at least 30 seconds) is treated as a suspend and never counted.
 
-## Windows and macOS
+## Windows
 
-Not supported yet. The sync format already works across systems, so a future Windows build can join the same repository; only the focus and idle modules are missing.
+Windows 10 and 11 give every program the foreground window, the time since the last input (`GetLastInputInfo`) and whether the session is locked, so everything works without setup.
+
+- **Editors** are matched by process name: VS Code is `Code` (`Code.exe` without `.exe`), already in the defaults. Window classes are not useful here, since every Electron app has `Chrome_WidgetWin_1`.
+- **Projects** come from the window title only: Windows offers no supported way to read another process's working directory.
+- **Background:** `codeclock install-service` adds `codeclock run` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At sign-in it gets a console window of its own, so it starts a copy of itself without one and exits: a console may flash for a moment. Started from a terminal, `codeclock run` stays in front and logs there.
+- **One per session:** a second `codeclock run` refuses to start while one is running, and `codeclock install-service` says so instead of starting another. Config changes need a restart: Quit from the icon, then `codeclock install-service`.
+- **Log** of the background copy: `%LOCALAPPDATA%\codeclock\codeclock.log`, started over once it passes 1 MB.
+- **Stopping:** Quit from the icon's menu. Do it before reinstalling, since Windows does not let a running program be replaced.
+
+## macOS
+
+Not supported yet. The sync format already works across systems, so a macOS build could join the same repository; only the focus and idle modules are missing.
 
 ## Release binaries
 

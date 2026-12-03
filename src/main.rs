@@ -63,13 +63,15 @@ enum Command {
     },
     /// Show what codeclock sees right now: focused window, editor, project, idle, lock
     Status {
-        /// Check one X11 window by id (e.g. 0x1a00003) instead of the focused one
+        /// Check one window by id instead of the focused one (X11 window id or Windows window
+        /// handle, in hex: 0x1a00003)
         #[arg(long)]
         window: Option<String>,
     },
     /// Write the default config file if there is none, and print its path
     InitConfig,
-    /// Install and start the systemd user service
+    /// Start codeclock with your session, and now (systemd user service; on Windows, an
+    /// autostart entry)
     InstallService,
     /// Open the history dashboard in the browser
     Open,
@@ -82,14 +84,23 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     let cli = Cli::parse();
+    init_logging();
     let Some(command) = cli.command else {
         Cli::command().print_help()?;
         return Ok(());
     };
     legacy::migrate();
     match command {
+        // Started from the autostart entry or Explorer, Windows gives `run` a console window
+        // of its own: leave it to a copy without one. From a terminal it stays in front, logging.
+        #[cfg(windows)]
+        Command::Run if platform::windows::owns_console() && !platform::windows::in_background() => {
+            platform::windows::start_in_background()?;
+            println!("codeclock is running in the background, see its icon in the notification area.");
+            println!("Log: {}", log_path().display());
+            Ok(())
+        }
         Command::Run => daemon::run(Config::load()?),
         Command::Report { week, all, offline } => report_cmd(week, all, offline),
         Command::Sync { action } => sync_cmd(action),
@@ -173,7 +184,10 @@ fn sync_cmd(action: Option<SyncAction>) -> Result<()> {
             if let Some(e) = o.error {
                 println!("Not sent yet: {e}");
             }
+            #[cfg(unix)]
             println!("Restart the service to sync in the background: systemctl --user restart codeclock");
+            #[cfg(windows)]
+            println!("Restart codeclock to sync in the background: Quit from its icon, then codeclock install-service");
         }
         Some(SyncAction::Status) => {
             println!("machine:     {machine}");
@@ -233,13 +247,13 @@ fn status_cmd() -> Result<()> {
     Ok(())
 }
 
-/// Runs editor and project detection on one X11 window, focused or not.
+/// Runs editor and project detection on one window, focused or not.
 fn window_cmd(id: &str) -> Result<()> {
     let cfg = Config::load()?;
     let projects = project::Projects::scan(&cfg.roots());
     let raw = id.trim_start_matches("0x");
-    let window = u32::from_str_radix(raw, 16).with_context(|| format!("bad window id {id}"))?;
-    let w = platform::x11::X11Focus::connect()?.info(window)?;
+    let window = u64::from_str_radix(raw, 16).with_context(|| format!("bad window id {id}"))?;
+    let w = platform::window_info(window)?;
     println!("window:   {} | {:?} | pid {:?} ({})", w.class, w.title, w.pid, w.process_name());
     let editor = cfg.editor_for(&w.class, &w.process_name());
     println!("editor:   {}", editor.map(|e| e.name.as_str()).unwrap_or("-"));
@@ -248,6 +262,59 @@ fn window_cmd(id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Where the background copy on Windows logs (on Linux, the journal keeps the service's log).
+#[cfg(windows)]
+fn log_path() -> PathBuf {
+    Store::default_path().with_file_name("codeclock.log")
+}
+
+/// Logs to stderr, or to a file in the background copy on Windows.
+fn init_logging() {
+    let mut builder = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"));
+    if let Some(file) = background_log() {
+        builder.target(env_logger::Target::Pipe(Box::new(file)));
+    }
+    builder.init();
+}
+
+/// The background copy on Windows has no stderr: it logs to a file, started over past 1 MB.
+#[cfg(windows)]
+fn background_log() -> Option<std::fs::File> {
+    if !platform::windows::in_background() {
+        return None;
+    }
+    let path = log_path();
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 1 << 20) {
+        let _ = std::fs::rename(&path, path.with_extension("log.old"));
+    }
+    std::fs::create_dir_all(path.parent()?).ok()?;
+    std::fs::OpenOptions::new().create(true).append(true).open(&path).ok()
+}
+
+#[cfg(unix)]
+fn background_log() -> Option<std::fs::File> {
+    None
+}
+
+/// Starts `codeclock run` at every sign-in, and now unless it already runs.
+#[cfg(windows)]
+fn install_service() -> Result<()> {
+    let exe = std::env::current_exe().context("finding the codeclock executable")?;
+    let entry = platform::windows::install_autostart(&exe)?;
+    // A second copy would refuse to start, so the running one would keep its old config.
+    if platform::windows::already_running() {
+        println!("codeclock starts at every sign-in ({entry}).");
+        println!("It is already running, with the config and program it started with. To restart it,");
+        println!("Quit it from its icon in the notification area, then run codeclock install-service again.");
+        return Ok(());
+    }
+    platform::windows::start_in_background()?;
+    println!("codeclock starts at every sign-in ({entry}) and is running now.");
+    println!("Log: {}", log_path().display());
+    Ok(())
+}
+
+#[cfg(unix)]
 fn install_service() -> Result<()> {
     let exe = std::env::current_exe().context("finding the codeclock executable")?;
     let dir: PathBuf = dirs::config_dir().context("no config dir")?.join("systemd/user");

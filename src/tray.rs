@@ -1,5 +1,9 @@
-//! System tray icon (StatusNotifierItem): works on KDE, on Ubuntu's GNOME (AppIndicator
-//! extension) and on other desktops with a tray host.
+//! System tray icon. On Linux a StatusNotifierItem: works on KDE, on Ubuntu's GNOME
+//! (AppIndicator extension) and on other desktops with a tray host. On Windows an icon in the
+//! notification area (see `windows`), with the same tooltip and menu.
+
+#[cfg(windows)]
+mod windows;
 
 use crate::report::fmt_dur;
 
@@ -35,12 +39,22 @@ pub struct CodeclockTray {
 }
 
 /// Opens a URL in the default browser.
+#[cfg(unix)]
 pub fn open_url(url: &str) {
     if let Err(e) = std::process::Command::new("xdg-open").arg(url).spawn() {
         log::warn!("could not open {url}: {e}");
     }
 }
 
+/// Opens a URL in the default browser.
+#[cfg(windows)]
+pub fn open_url(url: &str) {
+    if let Err(e) = crate::platform::windows::open_url(url) {
+        log::warn!("could not open {url}: {e:#}");
+    }
+}
+
+#[cfg(unix)]
 impl ksni::Tray for CodeclockTray {
     fn id(&self) -> String {
         "codeclock".into()

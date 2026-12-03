@@ -5,10 +5,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
+#[cfg(unix)]
 use ksni::blocking::TrayMethods;
 
 use crate::config::Config;
-use crate::platform::{self, session::Session, FocusSource, WindowInfo};
+use crate::platform::{self, FocusSource, Session, WindowInfo};
 use crate::project::Projects;
 use crate::report;
 use crate::store::Store;
@@ -92,6 +93,11 @@ impl Sampler {
 }
 
 pub fn run(cfg: Config) -> Result<()> {
+    // Linux has systemd to keep one tracker; on Windows the autostart copy and one started by
+    // hand would both count.
+    #[cfg(windows)]
+    platform::windows::claim_single_instance()?;
+
     let mut store = Store::open(&Store::default_path())?;
     let machine = cfg.machine();
     store.set_machine(&machine);
