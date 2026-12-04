@@ -15,6 +15,11 @@ pub struct Config {
     pub idle_timeout_secs: u64,
     /// How often the focused window and idle time are sampled.
     pub sample_secs: u64,
+    /// Focus on another project's editor for less than this does not switch to it.
+    pub min_switch_secs: u64,
+    /// Coming back to a project within this long after its last block, on the same day,
+    /// continues its session.
+    pub session_gap_secs: u64,
     /// Folders whose direct subfolders are projects (`~` is expanded).
     pub project_roots: Vec<String>,
     /// Port of the history dashboard on 127.0.0.1; 0 turns it off.
@@ -55,6 +60,8 @@ impl Default for Config {
         Config {
             idle_timeout_secs: 300,
             sample_secs: 5,
+            min_switch_secs: 10,
+            session_gap_secs: 1800,
             project_roots: vec!["~/Code".into()],
             dashboard_port: 8417,
             editors: vec![Editor {

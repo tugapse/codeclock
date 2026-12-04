@@ -101,8 +101,9 @@ pub fn run(cfg: Config) -> Result<()> {
     let mut store = Store::open(&Store::default_path())?;
     let machine = cfg.machine();
     store.set_machine(&machine);
+    store.set_session_gap(cfg.session_gap_secs as i64);
     let sync_interval = Duration::from_secs(cfg.sync.interval_secs.max(60));
-    let mut tracker = Tracker::new(cfg.idle_timeout_secs, cfg.sample_secs);
+    let mut tracker = Tracker::new(cfg.idle_timeout_secs, cfg.sample_secs).with_min_switch(cfg.min_switch_secs);
     let interval = Duration::from_secs(cfg.sample_secs.max(1));
     let dashboard_port = cfg.dashboard_port;
     let roots = cfg.roots();

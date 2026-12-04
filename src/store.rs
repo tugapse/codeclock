@@ -20,11 +20,16 @@ pub struct Block {
     pub editor: String,
     pub start: i64,
     pub end: i64,
+    /// The session the block belongs to (see `Sink::open_block`): the uuid of its first
+    /// block. `None` for blocks counted before sessions existed.
+    pub session: Option<String>,
 }
 
 /// Where blocks of time are written; the tracker only needs these two calls.
 pub trait Sink {
-    /// Starts a block and returns its id.
+    /// Starts a block and returns its id. The block joins the session of this machine's
+    /// latest block of the same project in the same editor when that one ended at most the
+    /// session gap before `start`, on the same day; otherwise it starts a session.
     fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64>;
     /// Moves the end of a block.
     fn set_end(&mut self, id: i64, end: i64) -> Result<()>;
@@ -45,6 +50,9 @@ pub enum Event {
         start: i64,
         end: i64,
         at: i64,
+        /// Absent in changes written before sessions existed, or by older versions.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session: Option<String>,
     },
     Delete {
         id: String,
@@ -68,6 +76,19 @@ impl Event {
 pub struct Store {
     conn: Connection,
     machine: String,
+    session_gap: i64,
+}
+
+/// Default for how long after a block of a project a new one still joins its session.
+pub const SESSION_GAP: i64 = 30 * 60;
+
+/// Unix time of the local midnight that starts the day of `ts`.
+fn day_start(ts: i64) -> i64 {
+    use chrono::TimeZone;
+    let local = chrono::Local;
+    let Some(dt) = local.timestamp_opt(ts, 0).earliest() else { return ts };
+    let midnight = dt.date_naive().and_time(chrono::NaiveTime::MIN);
+    local.from_local_datetime(&midnight).earliest().map(|d| d.timestamp()).unwrap_or(ts)
 }
 
 /// Current time, the clock used for `updated_at`.
@@ -75,7 +96,7 @@ fn clock() -> i64 {
     chrono::Local::now().timestamp()
 }
 
-const BLOCK_COLS: &str = "id, uuid, machine, project, editor, start, end";
+const BLOCK_COLS: &str = "id, uuid, machine, project, editor, start, end, session";
 
 fn block_row(r: &rusqlite::Row) -> rusqlite::Result<Block> {
     Ok(Block {
@@ -86,6 +107,7 @@ fn block_row(r: &rusqlite::Row) -> rusqlite::Result<Block> {
         editor: r.get(4)?,
         start: r.get(5)?,
         end: r.get(6)?,
+        session: r.get(7)?,
     })
 }
 
@@ -153,7 +175,17 @@ impl Store {
             // Version 2: no `source`; all time is yours, whoever did the typing.
             conn.execute_batch("ALTER TABLE blocks DROP COLUMN source; PRAGMA user_version = 2;")?;
         }
-        Ok(Store { conn, machine })
+        if version < 3 {
+            // Version 3: sessions. Older blocks keep none; the dashboard groups them by the
+            // same rule.
+            conn.execute_batch("ALTER TABLE blocks ADD COLUMN session TEXT; PRAGMA user_version = 3;")?;
+        }
+        Ok(Store { conn, machine, session_gap: SESSION_GAP })
+    }
+
+    /// How long after a block of a project a new one still joins its session.
+    pub fn set_session_gap(&mut self, secs: i64) {
+        self.session_gap = secs.max(0);
     }
 
     /// The machine new blocks are recorded for.
@@ -217,9 +249,11 @@ impl Store {
     }
 
     /// Changes a block's project and times; false when there is no such block.
+    /// A block moved to another project leaves its session and starts one of its own.
     pub fn update_block(&self, id: i64, project: &str, start: i64, end: i64) -> Result<bool> {
         let n = self.conn.execute(
-            "UPDATE blocks SET project = ?2, start = ?3, end = ?4, updated_at = ?5, synced = 0
+            "UPDATE blocks SET session = CASE WHEN project = ?2 THEN session ELSE uuid END,
+                    project = ?2, start = ?3, end = ?4, updated_at = ?5, synced = 0
               WHERE id = ?1 AND deleted = 0",
             params![id, project, start, end, clock()],
         )?;
@@ -258,7 +292,7 @@ impl Store {
     /// Changes made here that the sync files do not have yet.
     pub fn unsynced(&self) -> Result<Vec<Event>> {
         let mut stmt = self.conn.prepare(
-            "SELECT uuid, machine, project, editor, start, end, updated_at, deleted
+            "SELECT uuid, machine, project, editor, start, end, updated_at, deleted, session
                FROM blocks WHERE synced = 0 ORDER BY updated_at, id",
         )?;
         let rows = stmt.query_map([], |r| {
@@ -274,6 +308,7 @@ impl Store {
                     start: r.get(4)?,
                     end: r.get(5)?,
                     at,
+                    session: r.get(8)?,
                 }
             })
         })?;
@@ -298,13 +333,13 @@ impl Store {
             return Ok(false);
         }
         match e {
-            Event::Put { id, machine, project, editor, start, end, at } => {
+            Event::Put { id, machine, project, editor, start, end, at, session } => {
                 self.conn.execute(
-                    "INSERT INTO blocks (uuid, machine, project, editor, start, end, updated_at, deleted, synced)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 1)
+                    "INSERT INTO blocks (uuid, machine, project, editor, start, end, updated_at, deleted, synced, session)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, 1, ?8)
                      ON CONFLICT(uuid) DO UPDATE SET machine = ?2, project = ?3, editor = ?4,
-                         start = ?5, end = ?6, updated_at = ?7, deleted = 0, synced = 1",
-                    params![id, machine, project, editor, start, end.max(start), at],
+                         start = ?5, end = ?6, updated_at = ?7, deleted = 0, synced = 1, session = ?8",
+                    params![id, machine, project, editor, start, end.max(start), at, session],
                 )?;
             }
             // A deletion of a block not seen yet still leaves a mark, so an older copy
@@ -353,12 +388,28 @@ impl Store {
 
 impl Sink for Store {
     fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64> {
+        let since = (start - self.session_gap).max(day_start(start));
+        let session: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT COALESCE(session, uuid) FROM blocks
+                  WHERE machine = ?1 AND project = ?2 AND editor = ?3 AND deleted = 0
+                    AND end >= ?4 AND start <= ?5
+                  ORDER BY end DESC, id DESC LIMIT 1",
+                params![self.machine, project, editor, since, start],
+                |r| r.get(0),
+            )
+            .optional()?;
         self.conn.execute(
-            "INSERT INTO blocks (uuid, machine, project, editor, start, end, updated_at)
-             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?4, ?5)",
-            params![self.machine, project, editor, start, clock()],
+            "INSERT INTO blocks (uuid, machine, project, editor, start, end, updated_at, session)
+             VALUES (lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?4, ?5, ?6)",
+            params![self.machine, project, editor, start, clock(), session],
         )?;
-        Ok(self.conn.last_insert_rowid())
+        let id = self.conn.last_insert_rowid();
+        if session.is_none() {
+            self.conn.execute("UPDATE blocks SET session = uuid WHERE id = ?1", params![id])?;
+        }
+        Ok(id)
     }
 
     fn set_end(&mut self, id: i64, end: i64) -> Result<()> {
@@ -425,6 +476,72 @@ mod tests {
         assert!(!s.update_block(b, "x", 1, 2).unwrap());
     }
 
+    /// Blocks of a project come back to within the gap, on the same day, share a session;
+    /// other projects in between have sessions of their own.
+    #[test]
+    fn sessions() {
+        let mut s = Store::in_memory().unwrap();
+        let noon = day_start(1_800_000_000) + 12 * 3600;
+        let mut add = |p: &str, e: &str, from: i64, to: i64| {
+            let id = s.open_block(p, e, noon + from).unwrap();
+            s.set_end(id, noon + to).unwrap();
+            id
+        };
+        add("shop", "VS Code", 0, 600);
+        add("api", "VS Code", 600, 620);
+        add("shop", "VS Code", 620, 900);
+        add("api", "VS Code", 900, 2600); // 28 min after api's last block
+        add("shop", "VS Code", 2600 + 1801, 2600 + 1900); // 31 min after: a new session
+        add("shop", "Claude Code", 4600, 4700); // another editor: its own session
+        let late = add("shop", "VS Code", 4600, 4610);
+        let b = s.blocks(noon, noon + 10_000).unwrap();
+        let sess: Vec<_> = b.iter().map(|b| b.session.clone().unwrap()).collect();
+        assert_eq!(sess[0], b[0].uuid);
+        assert_eq!(sess[2], sess[0], "back to shop within the gap");
+        assert_eq!(sess[3], sess[1], "back to api within the gap");
+        assert_ne!(sess[4], sess[0], "more than the gap after");
+        let (claude, vscode) = if b[5].editor == "Claude Code" { (5, 6) } else { (6, 5) };
+        assert_eq!(sess[claude], b[claude].uuid);
+        assert_eq!(sess[vscode], sess[4]);
+
+        // Moved to another project, a block leaves its session; edited times keep it.
+        assert!(s.update_block(late, "shop", noon + 4600, noon + 4620).unwrap());
+        assert_eq!(s.blocks(noon + 4600, noon + 4601).unwrap().iter().find(|x| x.id == late).unwrap().session.as_ref(), Some(&sess[4]));
+        assert!(s.update_block(late, "web", noon + 4600, noon + 4620).unwrap());
+        let moved = s.blocks(noon + 4600, noon + 4601).unwrap().into_iter().find(|x| x.id == late).unwrap();
+        assert_eq!(moved.session, Some(moved.uuid));
+
+        // A session never runs past midnight.
+        let next_day = day_start(noon) + 86_400;
+        let a = s.open_block("night", "VS Code", next_day - 300).unwrap();
+        s.set_end(a, next_day - 60).unwrap();
+        let b = s.open_block("night", "VS Code", next_day + 60).unwrap();
+        s.set_end(b, next_day + 90).unwrap();
+        let both = s.blocks(next_day - 300, next_day + 120).unwrap();
+        assert_eq!(both.len(), 2);
+        assert_ne!(both[0].session, both[1].session);
+    }
+
+    /// Changes written before sessions existed still read; sessions go out and come in.
+    #[test]
+    fn sessions_through_the_sync_files() {
+        let old = r#"{"op":"put","id":"u1","machine":"arch-linux","project":"shop","editor":"VS Code","start":100,"end":200,"at":5}"#;
+        let e: Event = serde_json::from_str(old).unwrap();
+        assert!(matches!(&e, Event::Put { session: None, .. }));
+        assert!(!serde_json::to_string(&e).unwrap().contains("session"));
+
+        let mut a = Store::in_memory().unwrap();
+        let id = a.open_block("shop", "VS Code", 100).unwrap();
+        a.set_end(id, 200).unwrap();
+        let ev = a.unsynced().unwrap();
+        assert!(matches!(&ev[0], Event::Put { session: Some(_), .. }));
+        let b = Store::in_memory().unwrap();
+        b.apply(&ev[0]).unwrap();
+        b.apply(&e).unwrap();
+        let blocks = b.blocks(0, 1000).unwrap();
+        assert_eq!(blocks.iter().filter(|x| x.session.is_some()).count(), 1);
+    }
+
     #[test]
     fn migrates_a_version_0_database() {
         let conn = Connection::open_in_memory().unwrap();
@@ -455,6 +572,7 @@ mod tests {
             start: 100,
             end: 200,
             at,
+            session: None,
         };
         assert!(s.apply(&put("shop", 10)).unwrap());
         assert!(!s.apply(&put("shop", 10)).unwrap(), "same change twice is ignored");
@@ -504,6 +622,7 @@ mod tests {
             start: 300,
             end: 350,
             at: 1,
+            session: None,
         })
         .unwrap();
         assert_eq!(s.rename_project("shop-test", "shop", "laptop-linux").unwrap(), 1);

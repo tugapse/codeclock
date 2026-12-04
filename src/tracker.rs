@@ -9,6 +9,11 @@
 //! - Coming back to the same project in the same editor within `RESUME_GAP` of the last
 //!   block carries that block on, so a quick look at the terminal or the browser does not
 //!   split the work; that short absence counts.
+//! - Focus on another project's editor for less than `min_switch` does not switch: that
+//!   passing look (an Alt+Tab through it) counts for the project being worked on. A real
+//!   switch starts where the new project got focus.
+//! - Switching back and forth between projects keeps each one's session (see
+//!   `Sink::open_block`); each second still counts for one project only.
 
 use anyhow::Result;
 
@@ -42,10 +47,19 @@ struct Current {
     end: i64,
 }
 
+/// Another project with focus, not long enough yet to switch to it.
+#[derive(Debug, Clone)]
+struct Pending {
+    project: String,
+    since: i64,
+}
+
 pub struct Tracker {
     idle_timeout: i64,
     max_gap: i64,
+    min_switch: i64,
     current: Option<Current>,
+    pending: Option<Pending>,
     last_tick: Option<i64>,
 }
 
@@ -55,9 +69,17 @@ impl Tracker {
             idle_timeout: idle_timeout_secs as i64,
             // Up to a few missed samples is jitter; more than that is a suspend.
             max_gap: (sample_secs as i64 * 4).max(30),
+            min_switch: 0,
             current: None,
+            pending: None,
             last_tick: None,
         }
+    }
+
+    /// Focus on another project shorter than this does not switch to it.
+    pub fn with_min_switch(mut self, secs: u64) -> Self {
+        self.min_switch = secs as i64;
+        self
     }
 
     /// The project being counted right now, if any.
@@ -83,6 +105,31 @@ impl Tracker {
 
         let active = !obs.locked && idle < self.idle_timeout && obs.work.is_some();
         let project = obs.work.as_ref().map(|w| w.project.as_str());
+        // Where a new block starts: now, or where a confirmed switch began.
+        let mut start = now;
+
+        if let Some(cur) = &mut self.current {
+            let other = active && project != Some(cur.project.as_str());
+            if other && self.min_switch > 0 {
+                let p = project.expect("active implies work");
+                let since = match &self.pending {
+                    Some(pend) if pend.project == p => pend.since,
+                    _ => now,
+                };
+                if now - since < self.min_switch {
+                    // A passing look so far: it counts for the current project.
+                    self.pending = Some(Pending { project: p.to_string(), since });
+                    cur.end = now;
+                    sink.set_end(cur.id, now)?;
+                    return Ok(());
+                }
+                // A real switch: the current block ends where it began.
+                sink.set_end(cur.id, since.max(cur.start))?;
+                self.current = None;
+                start = since;
+            }
+        }
+        self.pending = None;
 
         // Close the running block when work stops or moves to another project.
         if let Some(cur) = &self.current {
@@ -109,17 +156,14 @@ impl Tracker {
                     let resumed = if suspended {
                         None
                     } else {
-                        sink.resumable(&work.project, &work.editor, now - RESUME_GAP)?
+                        sink.resumable(&work.project, &work.editor, start - RESUME_GAP)?
                     };
                     let id = match resumed {
-                        Some(id) => {
-                            sink.set_end(id, now)?;
-                            id
-                        }
-                        None => sink.open_block(&work.project, &work.editor, now)?,
+                        Some(id) => id,
+                        None => sink.open_block(&work.project, &work.editor, start)?,
                     };
-                    self.current =
-                        Some(Current { id, project: work.project.clone(), start: now, end: now });
+                    sink.set_end(id, now)?;
+                    self.current = Some(Current { id, project: work.project.clone(), start, end: now });
                 }
             }
         }
@@ -248,6 +292,43 @@ mod tests {
         assert_eq!(s.project_total("shop").unwrap(), 95);
         assert_eq!(s.project_total("web").unwrap(), 100);
         assert_eq!(t.current_project(), Some("web"));
+    }
+
+    #[test]
+    fn a_passing_look_at_another_project_does_not_switch() {
+        let (mut t, mut s) = (Tracker::new(300, 5).with_min_switch(10), Store::in_memory().unwrap());
+        // Two samples (5 s) on web, then back to shop.
+        run(&mut t, &mut s, 0, 200, |now| if (100..110).contains(&now) { work("web") } else { work("shop") });
+        assert_eq!(s.project_total("shop").unwrap(), 200, "the look counts for shop");
+        assert_eq!(s.project_total("web").unwrap(), 0);
+        assert_eq!(s.blocks(0, 1000).unwrap().len(), 1, "no block for the look");
+    }
+
+    #[test]
+    fn a_real_switch_starts_where_the_focus_moved() {
+        let (mut t, mut s) = (Tracker::new(300, 5).with_min_switch(10), Store::in_memory().unwrap());
+        run(&mut t, &mut s, 0, 200, |now| if now < 100 { work("shop") } else { work("web") });
+        assert_eq!(s.project_total("shop").unwrap(), 100);
+        assert_eq!(s.project_total("web").unwrap(), 100);
+        let b = s.blocks(0, 1000).unwrap();
+        assert_eq!((b[1].project.as_str(), b[1].start), ("web", 100));
+    }
+
+    #[test]
+    fn switching_back_and_forth_keeps_each_session() {
+        let (mut t, mut s) = (Tracker::new(300, 5).with_min_switch(10), Store::in_memory().unwrap());
+        let start = 1_800_000_000 - 1_800_000_000 % 86_400 + 43_200; // around midday
+        run(&mut t, &mut s, start, start + 600, |now| {
+            let n = now - start;
+            if n < 200 || (300..400).contains(&n) || n >= 500 { work("shop") } else { work("web") }
+        });
+        assert_eq!(s.project_total("shop").unwrap() + s.project_total("web").unwrap(), 600, "nothing twice");
+        let b = s.blocks(0, i64::MAX / 2).unwrap();
+        let shop: Vec<_> = b.iter().filter(|b| b.project == "shop").map(|b| b.session.clone()).collect();
+        let web: Vec<_> = b.iter().filter(|b| b.project == "web").map(|b| b.session.clone()).collect();
+        assert_eq!((shop.len(), web.len()), (3, 2));
+        assert!(shop.iter().all(|x| *x == shop[0]) && web.iter().all(|x| *x == web[0]));
+        assert_ne!(shop[0], web[0]);
     }
 
     #[test]

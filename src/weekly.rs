@@ -78,15 +78,16 @@ fn ranked(map: BTreeMap<&str, i64>) -> Vec<(&str, i64)> {
     v
 }
 
-/// How long after a run of a project a block of it still joins that run, with other
-/// projects in between (switching back and forth between two projects).
+/// For blocks without a session: how long after a run of a project a block of it still
+/// joins that run, with other projects in between.
 const RUN_GAP: i64 = 30 * 60;
 
-/// Blocks of one project, in one editor, on one machine, in one day, clipped to the day, as
-/// the dashboard groups them: a block joins the run right before it, or the run it comes back
-/// to within `RUN_GAP`. `secs` is the sum of the blocks, never the span, so the time in
-/// between is not counted twice.
+/// One session's blocks in one day, clipped to the day, as the dashboard groups them.
+/// Blocks counted before sessions existed join the run of the same project, editor and
+/// machine right before them, or the one they come back to within `RUN_GAP`. `secs` is the
+/// sum of the blocks, never the span, so the time in between is not counted twice.
 struct Run<'a> {
+    session: Option<&'a str>,
     project: &'a str,
     editor: &'a str,
     machine: &'a str,
@@ -135,10 +136,15 @@ impl<'a> Week<'a> {
                 *by.entry(b.machine.as_str()).or_default() += secs;
                 let (start, end) = (b.start.max(a), b.end.min(z));
                 let last = runs.len().wrapping_sub(1);
+                let session = b.session.as_deref();
                 let joins = runs
                     .iter()
-                    .rposition(|r| r.project == b.project && r.editor == b.editor && r.machine == b.machine)
-                    .filter(|&i| i == last || start - runs[i].end <= RUN_GAP);
+                    .rposition(|r| {
+                        r.session == session
+                            && (session.is_some()
+                                || (r.project == b.project && r.editor == b.editor && r.machine == b.machine))
+                    })
+                    .filter(|&i| session.is_some() || i == last || start - runs[i].end <= RUN_GAP);
                 match joins {
                     Some(i) => {
                         let r = &mut runs[i];
@@ -146,7 +152,7 @@ impl<'a> Week<'a> {
                         r.secs += secs;
                         r.n += 1;
                     }
-                    None => runs.push(Run { project: &b.project, editor: &b.editor, machine: &b.machine, start, end, secs, n: 1 }),
+                    None => runs.push(Run { session, project: &b.project, editor: &b.editor, machine: &b.machine, start, end, secs, n: 1 }),
                 }
             }
             let secs = by.values().sum();

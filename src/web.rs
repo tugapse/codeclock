@@ -328,6 +328,7 @@ mod tests {
             editor: "=cmd".into(),
             start: 100,
             end: 400,
+            session: None,
         };
         let csv = to_csv(&[b], 200, 300);
         let line = csv.lines().nth(1).unwrap();

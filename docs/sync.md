@@ -24,6 +24,7 @@ Without network, everything keeps working locally; the changes wait in a local c
 ## How it works
 
 - Each machine writes only to its own folder, `machines/<machine>/<YYYY-MM>.jsonl`, one JSON line per change (a block added, edited or deleted). Because no machine ever writes another machine's files, git never has conflicts in them.
+- Each change also carries the block's session (see "How time is counted" in the README); older versions ignore it and still count the same time.
 - Every machine reads every folder and applies the changes to its own database. When two machines change the same block, the most recent change wins.
 - Deleting a block in the dashboard leaves a mark, so the deletion reaches the other machines and an older copy cannot bring the block back.
 - The SQLite database never leaves the machine. The local clone lives in `~/.local/share/codeclock/sync`.

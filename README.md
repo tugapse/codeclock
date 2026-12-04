@@ -14,7 +14,8 @@ It does not depend on any editor or desktop: it is a small standalone Rust progr
 - **Short pauses count.** Stopping to read or think for a few minutes is part of the work.
 - **Long pauses are taken off completely.** Once you have been idle for 5 minutes (configurable), the whole pause is removed, not just the part after the limit. The block ends at your last input.
 - **A locked screen or a suspended machine never counts.**
-- **One project at a time.** Switching to another project's window closes the current block and starts a new one.
+- **One project at a time.** Switching to another project's window closes the current block and starts a new one, from the moment you switched. A passing look at another project's editor (less than 10 seconds, an Alt+Tab through it) does not switch: it counts for the project you were working on.
+- **Sessions.** Coming back to a project within 30 minutes, on the same day, continues its session, even if you worked on other projects in between. You can switch back and forth between two projects all afternoon: the dashboard shows one line per project's session, and every second still counts for one project only.
 
 ## Supported systems
 
@@ -82,7 +83,7 @@ The service serves a dashboard at <http://127.0.0.1:8417>. Open it with `codeclo
 
 - **Periods:** day, week, month, year or all time, with ‹ › (or the arrow keys) to move between them. Click a bar to open that day or month.
 - **Projects and machines:** totals and share for the period. Click a project to show only that one; pick a machine to see only its time.
-- **Blocks:** in day and week views, blocks of one project are grouped when you come back to it within 30 minutes, even after switching to other projects in between; a group shows its time span and the sum of its blocks. Open a group to see its blocks: every block can be edited (start, end, project) or deleted. The block being counted right now cannot be changed until it ends, and edits that would overlap another block of the same project are refused.
+- **Blocks:** in day and week views, the blocks of a session are grouped in one line, with its time span and the sum of its blocks. Open a group to see its blocks: every block can be edited (start, end, project) or deleted. A block moved to another project leaves its session. The block being counted right now cannot be changed until it ends, and edits that would overlap another block of the same project are refused.
 - **Export:**
   - **CSV:** every block of the period on screen, clipped to it, so the durations add up to the totals shown.
   - **Markdown:** a report of what is on screen, with the project and machine filters applied: the totals, the projects, the time per hour, day or month, and in day and week views the blocks.
@@ -113,6 +114,8 @@ Run `codeclock sync init` on every machine. Each one counts locally and syncs th
 ```toml
 idle_timeout_secs = 300      # a pause this long or longer stops counting, all of it
 sample_secs = 5              # how often the focused window is checked
+min_switch_secs = 10         # focus on another project shorter than this does not switch to it
+session_gap_secs = 1800      # coming back to a project within this long continues its session
 project_roots = ["~/Code"]   # every direct subfolder is a project
 dashboard_port = 8417        # history dashboard on 127.0.0.1; 0 turns it off
 
