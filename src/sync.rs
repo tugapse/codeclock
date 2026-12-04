@@ -5,7 +5,12 @@
 //! applies the changes to its own database; the newest change to a block wins (`Store::apply`).
 //! The SQLite file itself never goes into git.
 //!
-//! A sync: write local changes and commit, pull (rebase), read the other machines' files, push.
+//! The Markdown reports (`README.md` and `reports/`, see `weekly`) are the exception: every
+//! machine writes them, but rebuilds them whole from its database after every pull, so a
+//! conflict in them is settled by taking either side (`-X ours`) and rebuilding.
+//!
+//! A sync: write local changes and commit, pull (rebase), read the other machines' files,
+//! rebuild the reports and commit them, push.
 //! Without network the commit stays local and goes out with the next sync.
 
 use std::fs::{self, File, OpenOptions};
@@ -146,7 +151,7 @@ pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Ou
     let has_upstream = git(dir, &["rev-parse", "--verify", "--quiet", "@{u}"])?.status.success();
     let mut online = network;
     if network && has_upstream
-        && let Err(e) = git_ok(dir, &["pull", "--rebase", "--quiet"])
+        && let Err(e) = git_ok(dir, PULL)
     {
         // Never leave the clone half-way through a rebase.
         let _ = git(dir, &["rebase", "--abort"]);
@@ -156,6 +161,11 @@ pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Ou
 
     out.received = import(store, dir)?;
 
+    // After the import, so the reports count every machine's latest changes.
+    if let Err(e) = report(store, dir, machine) {
+        note(e, &mut out);
+    }
+
     if online {
         let push = if has_upstream {
             git_ok(dir, &["push", "--quiet"])
@@ -163,14 +173,17 @@ pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Ou
             git_ok(dir, &["push", "--quiet", "--set-upstream", "origin", "HEAD"])
         };
         if let Err(e) = push {
-            // Someone pushed in between: take their commits and try once more.
-            let retry = git_ok(dir, &["pull", "--rebase", "--quiet"]).and_then(|_| git_ok(dir, &["push", "--quiet"]));
+            // Someone pushed in between: take their commits, rebuild the reports with their
+            // changes, and try once more.
+            let retry = git_ok(dir, PULL).and_then(|_| {
+                out.received += import(store, dir)?;
+                report(store, dir, machine)?;
+                git_ok(dir, &["push", "--quiet"])
+            });
             if let Err(e2) = retry {
                 let _ = git(dir, &["rebase", "--abort"]);
                 note(e.context(e2.to_string()), &mut out);
                 online = false;
-            } else {
-                out.received += import(store, dir)?;
             }
         }
     }
@@ -207,6 +220,28 @@ fn export(store: &Store, dir: &Path, machine: &str) -> Result<usize> {
         store.mark_synced(e.id(), e.at())?;
     }
     Ok(events.len())
+}
+
+/// Pull, settling any conflict in the reports by keeping the remote's side: they are rebuilt
+/// right after anyway. The machines' own files never conflict.
+const PULL: &[&str] = &["pull", "--rebase", "-X", "ours", "--quiet"];
+
+/// Rebuilds the reports (see `weekly`) and commits them when they changed.
+fn report(store: &Store, dir: &Path, machine: &str) -> Result<()> {
+    crate::weekly::update(store, dir, chrono::Local::now().date_naive())?;
+    let mut status = vec!["status", "--porcelain", "--"];
+    status.extend(crate::weekly::PATHS);
+    if git_ok(dir, &status)?.trim().is_empty() {
+        return Ok(());
+    }
+    let mut add = vec!["add", "-A", "--"];
+    add.extend(crate::weekly::PATHS);
+    git_ok(dir, &add)?;
+    let msg = format!("{machine}: reports");
+    let mut commit = vec!["commit", "--quiet", "-m", &msg, "--"];
+    commit.extend(crate::weekly::PATHS);
+    git_ok(dir, &commit)?;
+    Ok(())
 }
 
 /// Applies every new line of every machine's files. Files only grow, so each one is read
@@ -394,5 +429,42 @@ mod tests {
         assert!(o.online, "{:?}", o.error);
         let log = git_ok(&remote, &["log", "--oneline", "--all"]).unwrap();
         assert!(log.contains("laptop-linux: 1 changes"));
+    }
+    /// Both machines write the reports; a report commit made offline meets the other
+    /// machine's on the remote, and the sync still goes through with both machines in them.
+    #[test]
+    fn reports_from_two_machines_settle() {
+        let tmp = tempfile::tempdir().unwrap();
+        let remote = tmp.path().join("remote.git");
+        fs::create_dir(&remote).unwrap();
+        sh(&remote, &["init", "--quiet", "--bare"]);
+        let url = remote.to_string_lossy().to_string();
+        let (dir_a, dir_b) = (tmp.path().join("a"), tmp.path().join("b"));
+        let mut a = Store::open(&tmp.path().join("a.db")).unwrap();
+        let mut b = Store::open(&tmp.path().join("b.db")).unwrap();
+        a.set_machine("laptop-linux");
+        b.set_machine("desktop-windows");
+        let now = crate::report::now();
+
+        init(&url, &dir_a, "laptop-linux", false).unwrap();
+        init(&url, &dir_b, "desktop-windows", false).unwrap();
+        let id = a.open_block("shop", "VS Code", now - 3 * 3600).unwrap();
+        a.set_end(id, now - 2 * 3600).unwrap();
+        let id = b.open_block("codeclock", "VS Code", now - 3600).unwrap();
+        b.set_end(id, now - 1800).unwrap();
+
+        assert!(run(&b, &dir_b, "desktop-windows", false).unwrap().error.is_none());
+        let o = run(&a, &dir_a, "laptop-linux", true).unwrap();
+        assert!(o.online, "{:?}", o.error);
+        let o = run(&b, &dir_b, "desktop-windows", true).unwrap();
+        assert!(o.online && o.error.is_none(), "{:?}", o.error);
+        let front = fs::read_to_string(dir_b.join("README.md")).unwrap();
+        assert!(front.contains("| shop |") && front.contains("| codeclock |"), "{front}");
+        assert!(!front.contains("<<<<"), "{front}");
+
+        // A takes B's reports without trouble, and they come out the same.
+        assert!(run(&a, &dir_a, "laptop-linux", true).unwrap().online);
+        assert_eq!(fs::read_to_string(dir_a.join("README.md")).unwrap(), front);
+        assert!(dir_a.join("reports").join("README.md").exists());
     }
 }

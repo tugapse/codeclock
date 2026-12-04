@@ -8,6 +8,7 @@ mod project;
 mod report;
 mod store;
 mod sync;
+mod weekly;
 mod tracker;
 mod tray;
 mod web;

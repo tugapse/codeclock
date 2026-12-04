@@ -23,10 +23,20 @@ Without network, everything keeps working locally; the changes wait in a local c
 
 ## How it works
 
-- Each machine writes only to its own folder, `machines/<machine>/<YYYY-MM>.jsonl`, one JSON line per change (a block added, edited or deleted). Because no machine ever writes another machine's files, git never has conflicts.
+- Each machine writes only to its own folder, `machines/<machine>/<YYYY-MM>.jsonl`, one JSON line per change (a block added, edited or deleted). Because no machine ever writes another machine's files, git never has conflicts in them.
 - Every machine reads every folder and applies the changes to its own database. When two machines change the same block, the most recent change wins.
 - Deleting a block in the dashboard leaves a mark, so the deletion reaches the other machines and an older copy cannot bring the block back.
 - The SQLite database never leaves the machine. The local clone lives in `~/.local/share/codeclock/sync`.
+
+## Reports
+
+The repository also holds Markdown reports of every machine's time, so you can read it on GitHub without codeclock:
+
+- `README.md`: this week. GitHub shows it on the repository's front page.
+- `reports/README.md`: every week with time, newest first, by year, with the totals.
+- `reports/<YYYY>/<YYYY>-W<WW>.md`: one week each (ISO weeks, Monday to Sunday): the totals, the time per machine, project and day, and the blocks. Each links to the weeks before and after.
+
+Every sync rebuilds them from the machine's database, so they follow edits and deletions in any week, and a new week gets its own page. A sync with nothing new changes nothing. Every machine writes these files, so two machines can change them at the same time; a sync settles that by itself and rebuilds them. Machines in different time zones split the days differently, so the last one to sync decides. codeclock owns these files: it replaces a `README.md` that was already in the repository.
 
 ## Machine names
 

@@ -104,7 +104,7 @@ codeclock sync init https://github.com/you/codeclock-data.git
 systemctl --user restart codeclock
 ```
 
-Run `codeclock sync init` on every machine. Each one counts locally and syncs through the private repository when the service starts, every 15 minutes, when it stops, and when you open the dashboard. Projects are named after their git repository, so the same project counts as one everywhere, whatever its folder is called. Details and caveats: [Syncing between machines](docs/sync.md).
+Run `codeclock sync init` on every machine. Each one counts locally and syncs through the private repository when the service starts, every 15 minutes, when it stops, and when you open the dashboard. Projects are named after their git repository, so the same project counts as one everywhere, whatever its folder is called. The repository's front page (`README.md`) shows this week's report for all your machines, with every past week under `reports/`. Details and caveats: [Syncing between machines](docs/sync.md).
 
 ## Configuration
 
