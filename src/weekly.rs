@@ -78,8 +78,14 @@ fn ranked(map: BTreeMap<&str, i64>) -> Vec<(&str, i64)> {
     v
 }
 
-/// Consecutive blocks of one project, in one editor, on one machine, in one day (as the
-/// dashboard groups them), clipped to the day.
+/// How long after a run of a project a block of it still joins that run, with other
+/// projects in between (switching back and forth between two projects).
+const RUN_GAP: i64 = 30 * 60;
+
+/// Blocks of one project, in one editor, on one machine, in one day, clipped to the day, as
+/// the dashboard groups them: a block joins the run right before it, or the run it comes back
+/// to within `RUN_GAP`. `secs` is the sum of the blocks, never the span, so the time in
+/// between is not counted twice.
 struct Run<'a> {
     project: &'a str,
     editor: &'a str,
@@ -128,13 +134,19 @@ impl<'a> Week<'a> {
                 let secs = clip(b, a, z);
                 *by.entry(b.machine.as_str()).or_default() += secs;
                 let (start, end) = (b.start.max(a), b.end.min(z));
-                match runs.last_mut() {
-                    Some(r) if r.project == b.project && r.editor == b.editor && r.machine == b.machine => {
+                let last = runs.len().wrapping_sub(1);
+                let joins = runs
+                    .iter()
+                    .rposition(|r| r.project == b.project && r.editor == b.editor && r.machine == b.machine)
+                    .filter(|&i| i == last || start - runs[i].end <= RUN_GAP);
+                match joins {
+                    Some(i) => {
+                        let r = &mut runs[i];
                         r.end = r.end.max(end);
                         r.secs += secs;
                         r.n += 1;
                     }
-                    _ => runs.push(Run { project: &b.project, editor: &b.editor, machine: &b.machine, start, end, secs, n: 1 }),
+                    None => runs.push(Run { project: &b.project, editor: &b.editor, machine: &b.machine, start, end, secs, n: 1 }),
                 }
             }
             let secs = by.values().sum();
@@ -400,6 +412,32 @@ mod tests {
 
     fn read(p: std::path::PathBuf) -> String {
         fs::read_to_string(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+    }
+
+    #[test]
+    fn switching_back_and_forth_joins_runs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut s = Store::open(&tmp.path().join("a.db")).unwrap();
+        let monday = d(2026, 11, 30);
+        let m = |min: i64| midnight(monday) + 9 * 3600 + min * 60;
+        for (p, a, z) in [("shop", 0, 12), ("api", 12, 13), ("shop", 13, 40), ("api", 40, 41), ("shop", 41, 65), ("shop", 120, 130)] {
+            let id = s.open_block(p, "VS Code", m(a)).unwrap();
+            s.set_end(id, m(z)).unwrap();
+        }
+        let blocks = s.blocks(m(0), m(200)).unwrap();
+        let refs: Vec<&Block> = blocks.iter().collect();
+        let w = Week::new(monday, &refs);
+        let runs: Vec<_> = w.days[0].3.iter().map(|r| (r.project, hm(r.start), hm(r.end), r.secs / 60, r.n)).collect();
+        assert_eq!(
+            runs,
+            vec![
+                ("shop", "09:00".into(), "10:05".into(), 63, 3),
+                ("api", "09:12".into(), "09:41".into(), 2, 2),
+                // 55 minutes after shop's run, with api's run in between: a new run.
+                ("shop", "11:00".into(), "11:10".into(), 10, 1),
+            ]
+        );
+        assert_eq!(w.total, 75 * 60, "the sum of the blocks, nothing counted twice");
     }
 
     #[test]

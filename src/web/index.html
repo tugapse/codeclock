@@ -504,12 +504,19 @@ function chartTitle(f) {
 }
 
 // Runs of consecutive blocks that look the same (project, editor, machine, day), oldest first.
+// Blocks of one project, editor and machine on one day join a group when they come right
+// after it, or within GROUP_GAP of its end with other projects in between (switching back and
+// forth between two projects). The duration of a group is the sum of its blocks, never the
+// span, so time is not counted twice.
+const GROUP_GAP = 30 * 60;
 function groupsOf(blocks) {
   const groups = [];
   for (const b of [...blocks].sort((x, y) => x.start - y.start)) {
     const day = startOfDay(fromSec(b.start)).getTime();
-    const g = groups[groups.length - 1];
-    if (g && g.day === day && g.project === b.project && g.editor === b.editor && g.machine === b.machine) g.blocks.push(b);
+    let i = groups.length - 1;
+    while (i >= 0 && !(groups[i].day === day && groups[i].project === b.project && groups[i].editor === b.editor && groups[i].machine === b.machine)) i--;
+    const g = groups[i];
+    if (g && (i === groups.length - 1 || b.start - g.blocks[g.blocks.length - 1].end <= GROUP_GAP)) g.blocks.push(b);
     else groups.push({ day, project: b.project, editor: b.editor, machine: b.machine, blocks: [b] });
   }
   return groups;
