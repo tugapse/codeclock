@@ -78,7 +78,7 @@ The tray icon shows the current project, today's time and the project's all-time
 
 ## History dashboard
 
-The service serves a dashboard at <http://127.0.0.1:8417>. Open it with `codeclock open`, a left click on the tray icon, or "Open history" in its menu.
+The service serves a dashboard at <http://127.0.0.1:8417>. Open it with `codeclock open` or "Open history" in the tray icon's menu.
 
 - **Periods:** day, week, month, year or all time, with ‹ › (or the arrow keys) to move between them. Click a bar to open that day or month.
 - **Projects and machines:** totals and share for the period. Click a project to show only that one; pick a machine to see only its time.

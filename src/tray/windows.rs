@@ -1,8 +1,8 @@
 //! The tray icon on Windows: an icon in the notification area (`Shell_NotifyIcon`), owned by a
 //! hidden window on a thread of its own that runs the window's message loop.
 //!
-//! - Left click opens the dashboard; right click shows the menu (today per project, Open
-//!   history, Quit), the same as on Linux.
+//! - A left or right click shows the menu (today per project, Open history, Quit), the same
+//!   as on Linux; the dashboard opens only from the menu.
 //! - The icon is drawn here, at the size the taskbar uses: green with a play mark while
 //!   counting, grey with a pause mark otherwise.
 //! - When Explorer restarts it broadcasts `TaskbarCreated`, and the icon is added again.
@@ -177,13 +177,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
         match msg {
             WM_TRAY => {
                 match lparam as u32 {
-                    WM_LBUTTONUP => {
-                        let url = lock(&tray.shared).dashboard.clone();
-                        if let Some(url) = url {
-                            open_url(&url);
-                        }
-                    }
-                    WM_RBUTTONUP => show_menu(hwnd, &tray),
+                    WM_LBUTTONUP | WM_RBUTTONUP => show_menu(hwnd, &tray),
                     _ => {}
                 }
                 0

@@ -60,12 +60,9 @@ impl ksni::Tray for CodeclockTray {
         "codeclock".into()
     }
 
-    /// Left click opens the dashboard.
-    fn activate(&mut self, _x: i32, _y: i32) {
-        if let Some(url) = &self.dashboard {
-            open_url(url);
-        }
-    }
+    /// A left click shows the menu too; the dashboard opens only from "Open history", so
+    /// stray clicks never pile up browser tabs.
+    const MENU_ON_ACTIVATE: bool = true;
 
     fn title(&self) -> String {
         self.state.headline()
