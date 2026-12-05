@@ -1,0 +1,87 @@
+{
+  "component": {
+    "name": "Tracker",
+    "source_path": "/tracker.rs",
+    "doc_path": "/tracker.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "The Tracker component functions as the core state machine for calculating active work time based on streaming system observations. It processes input data like focus changes and input timing to translate raw events into discrete, measurable time blocks for specific projects. It manages state transitions, handling block continuation, termination due to idle timeouts, and project switching logic. It interacts with a Sink to persist and manage these time blocks."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tracker.rs#Tracker",
+      "label": "Class",
+      "name": "Tracker",
+      "signature": ""
+    },
+    {
+      "id": "/tracker.rs#Observation",
+      "label": "Struct",
+      "name": "Observation",
+      "signature": "pub struct Observation { ... }"
+    },
+    {
+      "id": "/tracker.rs#Work",
+      "label": "Struct",
+      "name": "Work",
+      "signature": "pub struct Work { ... }"
+    },
+    {
+      "id": "/tracker.rs#Current",
+      "label": "Struct",
+      "name": "Current",
+      "signature": ""
+    },
+    {
+      "id": "/tracker.rs#Pending",
+      "label": "Struct",
+      "name": "Pending",
+      "signature": ""
+    },
+    {
+      "id": "/tracker.rs#Tracker::new",
+      "label": "Function",
+      "name": "new",
+      "signature": "pub fn new(idle_timeout_secs: u64, sample_secs: u64) -> Self"
+    },
+    {
+      "id": "/tracker.rs#Tracker::with_min_switch",
+      "label": "Function",
+      "name": "with_min_switch",
+      "signature": "pub fn with_min_switch(mut self, secs: u64) -> Self"
+    },
+    {
+      "id": "/tracker.rs#Tracker::current_project",
+      "label": "Function",
+      "name": "current_project",
+      "signature": "pub fn current_project(&self) -> Option<&str>"
+    },
+    {
+      "id": "/tracker.rs#Tracker::current_block",
+      "label": "Function",
+      "name": "current_block",
+      "signature": "pub fn current_block(&self) -> Option<i64>"
+    },
+    {
+      "id": "/tracker.rs#Tracker::tick",
+      "label": "Function",
+      "name": "tick",
+      "signature": "pub fn tick(&mut self, now: i64, obs: &Observation, sink: &mut dyn Sink) -> Result<()>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tracker.rs",
+      "target": "/store.rs",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "component": {
+    "name": "windows.rs",
+    "source_path": "/platform/windows.rs",
+    "doc_path": "/platform/windows.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component provides platform-specific utilities for Windows operating system interaction, abstracting Win32 API calls. It manages window focus tracking via WindowsFocus, calculates system idle time using Session, and handles application instance management through mutexes. It also provides functions for executing system actions like opening URLs and installing autostart registry entries."
+  },
+  "graph_nodes": [
+    {
+      "id": "/platform/windows.rs#WindowsFocus",
+      "label": "Struct",
+      "name": "WindowsFocus",
+      "signature": ""
+    },
+    {
+      "id": "/platform/windows.rs#info",
+      "label": "Method",
+      "name": "info",
+      "signature": "fn info(hwnd: HWND) -> Result<WindowInfo>"
+    },
+    {
+      "id": "/platform/windows.rs#focused",
+      "label": "Method",
+      "name": "focused",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>"
+    },
+    {
+      "id": "/platform/windows.rs#process_name",
+      "label": "Function",
+      "name": "process_name",
+      "signature": "fn process_name(pid: u32) -> String"
+    },
+    {
+      "id": "/platform/windows.rs#Session",
+      "label": "Struct",
+      "name": "Session",
+      "signature": ""
+    },
+    {
+      "id": "/platform/windows.rs#connect",
+      "label": "Method",
+      "name": "connect",
+      "signature": "fn connect() -> Result<Self>"
+    },
+    {
+      "id": "/platform/windows.rs#idle_secs",
+      "label": "Method",
+      "name": "idle_secs",
+      "signature": "fn idle_secs(&mut self) -> Option<u64>"
+    },
+    {
+      "id": "/platform/windows.rs#locked",
+      "label": "Method",
+      "name": "locked",
+      "signature": "fn locked(&self) -> bool"
+    },
+    {
+      "id": "/platform/windows.rs#open_url",
+      "label": "Function",
+      "name": "open_url",
+      "signature": "fn open_url(url: &str) -> Result<()>"
+    },
+    {
+      "id": "/platform/windows.rs#claim_single_instance",
+      "label": "Function",
+      "name": "claim_single_instance",
+      "signature": "fn claim_single_instance() -> Result<()>"
+    },
+    {
+      "id": "/platform/windows.rs#already_running",
+      "label": "Function",
+      "name": "already_running",
+      "signature": "fn already_running() -> bool"
+    },
+    {
+      "id": "/platform/windows.rs#owns_console",
+      "label": "Function",
+      "name": "owns_console",
+      "signature": "fn owns_console() -> bool"
+    },
+    {
+      "id": "/platform/windows.rs#in_background",
+      "label": "Function",
+      "name": "in_background",
+      "signature": "fn in_background() -> bool"
+    },
+    {
+      "id": "/platform/windows.rs#start_in_background",
+      "label": "Function",
+      "name": "start_in_background",
+      "signature": "fn start_in_background() -> Result<()>"
+    },
+    {
+      "id": "/platform/windows.rs#install_autostart",
+      "label": "Function",
+      "name": "install_autostart",
+      "signature": "fn install_autostart(exe: &Path) -> Result<String>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/platform/windows.rs",
+      "target": "/platform/windows.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "CODECLOCK_BACKGROUND"
+    ],
+    "external_dependencies": [
+      "anyhow",
+      "windows_sys"
+    ],
+    "has_side_effects": true
+  }
+}

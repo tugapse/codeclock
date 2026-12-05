@@ -1,0 +1,147 @@
+{
+  "component": {
+    "name": "main.rs",
+    "source_path": "/main.rs",
+    "doc_path": "/main.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component acts as the primary CLI dispatcher for the CodeClock application, managing the application's lifecycle. It parses user commands using `clap` and routes execution to specialized modules for reporting, synchronization, or service installation. It orchestrates interactions with configuration, data storage, and the web server, handling various operational modes like foreground run or background daemon operation."
+  },
+  "graph_nodes": [
+    {
+      "id": "/main.rs#Cli",
+      "label": "Struct",
+      "name": "Cli",
+      "signature": "struct Cli"
+    },
+    {
+      "id": "/main.rs#SyncAction",
+      "label": "Enum",
+      "name": "SyncAction",
+      "signature": "enum SyncAction"
+    },
+    {
+      "id": "/main.rs#Command",
+      "label": "Enum",
+      "name": "Command",
+      "signature": "enum Command"
+    },
+    {
+      "id": "/main.rs#main",
+      "label": "Function",
+      "name": "main",
+      "signature": "fn main() -> Result<()>"
+    },
+    {
+      "id": "/main.rs#report_cmd",
+      "label": "Function",
+      "name": "report_cmd",
+      "signature": "fn report_cmd(week: bool, all: bool, offline: bool) -> Result<()>"
+    },
+    {
+      "id": "/main.rs#sync_cmd",
+      "label": "Function",
+      "name": "sync_cmd",
+      "signature": "fn sync_cmd(action: Option<SyncAction>) -> Result<()>"
+    },
+    {
+      "id": "/main.rs#status_cmd",
+      "label": "Function",
+      "name": "status_cmd",
+      "signature": "fn status_cmd() -> Result<()>"
+    },
+    {
+      "id": "/main.rs#window_cmd",
+      "label": "Function",
+      "name": "window_cmd",
+      "signature": "fn window_cmd(id: &str) -> Result<()>"
+    },
+    {
+      "id": "/main.rs#log_path",
+      "label": "Function",
+      "name": "log_path",
+      "signature": "fn log_path() -> PathBuf"
+    },
+    {
+      "id": "/main.rs#init_logging",
+      "label": "Function",
+      "name": "init_logging",
+      "signature": "fn init_logging()"
+    },
+    {
+      "id": "/main.rs#background_log",
+      "label": "Function",
+      "name": "background_log",
+      "signature": "fn background_log() -> Option<std::fs::File>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/main.rs",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/report.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/store.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/sync.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/daemon.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/platform.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/project.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/tray.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/web.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/legacy.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "RUST_LOG"
+    ],
+    "external_dependencies": [
+      "anyhow",
+      "clap",
+      "std::path",
+      "std::net",
+      "std::fs",
+      "std::process",
+      "env_logger",
+      "chrono"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "source_path": "/platform/x11.rs",
+  "symbols": [
+    {
+      "id": "/platform/x11.rs#X11Focus",
+      "label": "Class",
+      "name": "X11Focus",
+      "parent": "",
+      "signature": "pub struct X11Focus {",
+      "description": "Service that provides an implementation for determining the currently focused window on an X11 desktop environment by querying X11 properties like _NET_ACTIVE_WINDOW. It maintains an active connection to the X server and stores necessary atoms and window handles for focus tracking.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Maintains an active connection to the X server and reads X11 properties.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#X11Focus::connect",
+      "label": "Method",
+      "name": "X11Focus::connect",
+      "parent": "X11Focus",
+      "signature": "pub fn connect() -> Result<Self>",
+      "description": "Establishes a connection to the X server and initializes the necessary atoms and window handles for focus tracking. It connects to the X server, retrieves the root window, and interns required atoms like _NET_ACTIVE_WINDOW, _NET_WM_NAME, and _NET_WM_PID.",
+      "params": {},
+      "returns": "a Result containing the initialized X11Focus instance or an error",
+      "raises": [
+        "anyhow::Error when connecting to the X server"
+      ],
+      "side_effects": "Establishes a connection to the X server.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#X11Focus::property",
+      "label": "Method",
+      "name": "X11Focus::property",
+      "parent": "X11Focus",
+      "signature": "fn property(&self, window: Window, prop: Atom, kind: Atom) -> Result<Vec<u8>>",
+      "description": "Retrieves the raw byte value of a specific X property for a given window. It queries the X server for the property value and returns it as a vector of bytes.",
+      "params": {
+        "window": "the X11 window for which to retrieve the property",
+        "prop": "the Atom identifier of the property to query",
+        "kind": "the type of the property"
+      },
+      "returns": "a Result containing the property value as Vec<u8>",
+      "raises": [
+        "anyhow::Error when getting the property"
+      ],
+      "side_effects": "Reads properties from the X server.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#X11Focus::active_window",
+      "label": "Method",
+      "name": "X11Focus::active_window",
+      "parent": "X11Focus",
+      "signature": "fn active_window(&self) -> Result<Option<Window>>",
+      "description": "Determines the currently active window on the X server by querying the root window for the _NET_ACTIVE_WINDOW property. It returns the window ID if found, or None if no active window is present.",
+      "params": {},
+      "returns": "a Result containing Some(Window) if an active window is found, or None if none is active",
+      "raises": [
+        "anyhow::Error when querying the property"
+      ],
+      "side_effects": "Reads the _NET_ACTIVE_WINDOW property from the root window.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#X11Focus::info",
+      "label": "Method",
+      "name": "X11Focus::info",
+      "parent": "X11Focus",
+      "signature": "pub fn info(&self, window: Window) -> Result<WindowInfo>",
+      "description": "Retrieves detailed information about a specified X11 window. It fetches the window's class name (handling both instance and class), its title (falling back from _NET_WM_NAME to WM_NAME if necessary), and its Process ID (PID).",
+      "params": {
+        "window": "the X11 window whose information is to be retrieved"
+      },
+      "returns": "a Result containing the WindowInfo structure",
+      "raises": [],
+      "side_effects": "Reads WM_CLASS, _NET_WM_NAME, and _NET_WM_PID properties from the X server.",
+      "calls": [
+        "X11Focus.property"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#FocusSource::name",
+      "label": "Method",
+      "name": "FocusSource.name",
+      "parent": "",
+      "signature": "fn name(&self) -> &'static str",
+      "description": "Returns a static string identifier for this focus source, which is \"x11\".",
+      "params": {},
+      "returns": "a static string slice",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/x11.rs#FocusSource::focused",
+      "label": "Method",
+      "name": "FocusSource.focused",
+      "parent": "",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>",
+      "description": "Checks the current active window on the X server. It first queries for the active window; if found, it retrieves detailed information about it. If the window disappears between the query and the info call, it treats this as no focus.",
+      "params": {},
+      "returns": "a Result containing Some(WindowInfo) if a window is focused, or None if no window is active",
+      "raises": [
+        "anyhow::Error when querying the active window"
+      ],
+      "side_effects": "Reads the active window ID and subsequently queries its properties.",
+      "calls": [
+        "X11Focus.active_window",
+        "X11Focus.info"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "component": {
+    "name": "CodeclockTray",
+    "source_path": "/tray.rs",
+    "doc_path": "/tray.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages the application's system tray icon interface, serving as the primary desktop integration service. It encapsulates application state via TrayState, which tracks project time and status. The CodeclockTray struct implements the necessary tray traits, providing dynamic menu generation and status updates based on the current operational metrics."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tray.rs#TrayState",
+      "label": "Struct",
+      "name": "TrayState",
+      "signature": "pub struct TrayState"
+    },
+    {
+      "id": "/tray.rs#TrayState::headline",
+      "label": "Method",
+      "name": "headline",
+      "signature": "fn headline(&self) -> String"
+    },
+    {
+      "id": "/tray.rs#CodeclockTray",
+      "label": "Struct",
+      "name": "CodeclockTray",
+      "signature": "pub struct CodeclockTray"
+    },
+    {
+      "id": "/tray.rs#open_url",
+      "label": "Function",
+      "name": "open_url",
+      "signature": "pub fn open_url(url: &str)"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tray.rs",
+      "target": "/report.rs",
+      "relation": "imports"
+    },
+    {
+      "source": "/tray.rs",
+      "target": "/report.rs",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "ksni"
+    ],
+    "has_side_effects": true
+  }
+}

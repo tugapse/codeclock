@@ -1,0 +1,101 @@
+{
+  "component": {
+    "name": "Projects",
+    "source_path": "/project.rs",
+    "doc_path": "/project.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component manages the identification and mapping of development projects within a filesystem structure. It scans configured root directories to build a map linking folder names to canonical project names, often derived from Git repository metadata. It provides APIs to determine the project associated with a given file path or window title, serving as a core context-awareness service for the application."
+  },
+  "graph_nodes": [
+    {
+      "id": "/project.rs#Projects",
+      "label": "Struct",
+      "name": "Projects",
+      "signature": "#[derive(Debug, Clone, Default)] pub struct Projects { roots: Vec<PathBuf>, folders: BTreeMap<String, String> }"
+    },
+    {
+      "id": "/project.rs#Projects::scan",
+      "label": "Function",
+      "name": "scan",
+      "signature": "pub fn scan(roots: &[PathBuf]) -> Self"
+    },
+    {
+      "id": "/project.rs#Projects::len",
+      "label": "Function",
+      "name": "len",
+      "signature": "pub fn len(&self) -> usize"
+    },
+    {
+      "id": "/project.rs#Projects::names",
+      "label": "Function",
+      "name": "names",
+      "signature": "pub fn names(&self) -> Vec<String>"
+    },
+    {
+      "id": "/project.rs#Projects::renamed",
+      "label": "Function",
+      "name": "renamed",
+      "signature": "pub fn renamed(&self) -> Vec<(String, String)>"
+    },
+    {
+      "id": "/project.rs#Projects::in_title",
+      "label": "Function",
+      "name": "in_title",
+      "signature": "pub fn in_title(&self, title: &str) -> Option<String>"
+    },
+    {
+      "id": "/project.rs#Projects::of_path",
+      "label": "Function",
+      "name": "of_path",
+      "signature": "pub fn of_path(&self, path: &Path) -> Option<String>"
+    },
+    {
+      "id": "/project.rs#Projects::detect",
+      "label": "Function",
+      "name": "detect",
+      "signature": "pub fn detect(&self, title: &str, cwd: Option<&Path>) -> Option<String>"
+    },
+    {
+      "id": "/project.rs#repo_name",
+      "label": "Function",
+      "name": "repo_name",
+      "signature": "pub fn repo_name(dir: &Path) -> Option<String>"
+    },
+    {
+      "id": "/project.rs#remote_urls",
+      "label": "Function",
+      "name": "remote_urls",
+      "signature": "fn remote_urls(config: &str) -> Vec<(String, String)>"
+    },
+    {
+      "id": "/project.rs#name_from_url",
+      "label": "Function",
+      "name": "name_from_url",
+      "signature": "fn name_from_url(url: &str) -> Option<String>"
+    },
+    {
+      "id": "/project.rs#strip_markers",
+      "label": "Function",
+      "name": "strip_markers",
+      "signature": "fn strip_markers(title: &str) -> String"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/project.rs",
+      "target": "/config.json",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "std::collections::BTreeMap",
+      "std::path::Path",
+      "std::path::PathBuf"
+    ],
+    "has_side_effects": true
+  }
+}

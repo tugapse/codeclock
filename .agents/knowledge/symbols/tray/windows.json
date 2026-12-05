@@ -1,0 +1,360 @@
+{
+  "source_path": "/tray/windows.rs",
+  "symbols": [
+    {
+      "id": "src/tray/windows.rs#WM_TRAY",
+      "label": "Constant",
+      "name": "WM_TRAY",
+      "parent": "",
+      "signature": "const WM_TRAY: u32 = WM_APP + 1;",
+      "description": "Defines the Windows message ID used to signal mouse events occurring on the tray icon.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#WM_REFRESH",
+      "label": "Constant",
+      "name": "WM_REFRESH",
+      "parent": "",
+      "signature": "const WM_REFRESH: u32 = WM_APP + 2;",
+      "description": "Defines the Windows message ID used to signal that the tray icon's state has changed and needs redrawing.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#ICON_ID",
+      "label": "Constant",
+      "name": "ICON_ID",
+      "parent": "",
+      "signature": "const ICON_ID: u32 = 1;",
+      "description": "A unique identifier used for the tray icon within the Windows notification area.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#CMD_OPEN",
+      "label": "Constant",
+      "name": "CMD_OPEN",
+      "parent": "",
+      "signature": "const CMD_OPEN: i32 = 1;",
+      "description": "Command ID used when the 'Open history' option is selected from the tray context menu.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#CMD_QUIT",
+      "label": "Constant",
+      "name": "CMD_QUIT",
+      "parent": "",
+      "signature": "const CMD_QUIT: i32 = 2;",
+      "description": "Command ID used when the 'Quit' option is selected from the tray context menu.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#Shared",
+      "label": "Type",
+      "name": "Shared",
+      "parent": "",
+      "signature": "type Shared = Arc<Mutex<CodeclockTray>>;",
+      "description": "A type alias representing a thread-safe, shared reference to the CodeclockTray state, allowing multiple threads to access and modify it safely.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#Tray",
+      "label": "Class",
+      "name": "Tray",
+      "parent": "",
+      "signature": "struct Tray { shared: Shared, playing: HICON, paused: HICON, taskbar_created: u32 }",
+      "description": "Holds the necessary state for the tray icon thread, including shared application data, the icon handles for playing and paused states, and the registered window message ID.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#TRAY",
+      "label": "Variable",
+      "name": "TRAY",
+      "parent": "",
+      "signature": "thread_local! { static TRAY: RefCell<Option<Tray>> = const { RefCell::new(None) }; }",
+      "description": "A thread-local storage cell holding an optional instance of the Tray structure, which is used by the window procedure to access the tray's state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#Handle",
+      "label": "Class",
+      "name": "Handle",
+      "parent": "",
+      "signature": "pub struct Handle { shared: Shared, hwnd: usize }",
+      "description": "Provides a handle to interact with the running tray icon, allowing external components to trigger updates to the icon's state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#Handle.update",
+      "label": "Method",
+      "name": "Handle.update",
+      "parent": "Handle",
+      "signature": "pub fn update(&self, f: impl FnOnce(&mut CodeclockTray))",
+      "description": "Updates the application state via the shared reference and then posts a message to the tray window to trigger a visual refresh of the icon and tooltip.",
+      "params": {
+        "f": "A closure that takes a mutable reference to CodeclockTray and performs the state update."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "mutates the shared CodeclockTray state and sends a Windows message to the tray window.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#Handle.drop",
+      "label": "Method",
+      "name": "Handle.drop",
+      "parent": "Handle",
+      "signature": "impl Drop for Handle { fn drop(&mut self) }",
+      "description": "Removes the tray icon from the notification area when the Handle goes out of scope, ensuring cleanup.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls Shell_NotifyIconW with NIM_DELETE to remove the icon from the system tray.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#CodeclockTray.spawn",
+      "label": "Method",
+      "name": "CodeclockTray.spawn",
+      "parent": "CodeclockTray",
+      "signature": "pub fn spawn(self) -> Result<Handle>",
+      "description": "Initializes the tray icon by spawning a dedicated thread that runs the Windows message loop. It returns a Handle allowing external components to interact with the running icon.",
+      "params": {
+        "self": "The CodeclockTray instance containing the initial state."
+      },
+      "returns": "A Result containing the Handle if successful, or an error if thread creation or icon addition fails.",
+      "raises": [
+        "anyhow::Error if the tray thread stops unexpectedly",
+        "anyhow::Error if window class registration or icon addition fails"
+      ],
+      "side_effects": "spawns a new thread, registers a window class, creates a hidden window, and adds the icon to the notification area.",
+      "calls": [
+        "create"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#lock",
+      "label": "Function",
+      "name": "lock",
+      "parent": "",
+      "signature": "fn lock(shared: &Shared) -> MutexGuard<'_, CodeclockTray>",
+      "description": "Acquires a lock on the shared CodeclockTray state, returning a guard that allows mutable access to the state.",
+      "params": {
+        "shared": "The shared, mutex-protected CodeclockTray instance."
+      },
+      "returns": "A MutexGuard allowing mutable access to CodeclockTray.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#create",
+      "label": "Function",
+      "name": "create",
+      "parent": "",
+      "signature": "unsafe fn create(shared: Shared) -> Result<HWND>",
+      "description": "Registers the necessary window class, creates the hidden top-level window, and adds the icon to the notification area. It ensures the thread is DPI aware.",
+      "params": {
+        "shared": "The shared reference to the application state."
+      },
+      "returns": "A Result containing the HWND of the created window, or an error if registration or creation fails.",
+      "raises": [
+        "anyhow::Error if window class registration fails",
+        "anyhow::Error if window creation fails",
+        "anyhow::Error if icon addition fails (no notification area)"
+      ],
+      "side_effects": "registers a window class, creates a top-level window, and adds the icon to the system tray.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#message_loop",
+      "label": "Function",
+      "name": "message_loop",
+      "parent": "",
+      "signature": "unsafe fn message_loop()",
+      "description": "Enters the standard Windows message loop, continuously retrieving and dispatching messages until the loop terminates.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "blocks the thread until the window is closed or the message queue is empty.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#wndproc",
+      "label": "Function",
+      "name": "wndproc",
+      "parent": "",
+      "signature": "unsafe extern \"system\" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT",
+      "description": "Serves as the window procedure callback for the tray window. It handles specific messages like mouse clicks (WM_TRAY) to show menus, state refresh requests (WM_REFRESH), and system broadcasts (TaskbarCreated).",
+      "params": {
+        "hwnd": "The handle of the window receiving the message.",
+        "msg": "The message identifier.",
+        "wparam": "The first parameter of the message.",
+        "lparam": "The second parameter of the message."
+      },
+      "returns": "The result code for the message processing.",
+      "raises": [],
+      "side_effects": "modifies the tray icon state via Shell_NotifyIconW and calls show_menu upon user interaction.",
+      "calls": [
+        "show_menu"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#project_lines",
+      "label": "Function",
+      "name": "project_lines",
+      "parent": "",
+      "signature": "fn project_lines(state: &TrayState) -> Vec<String>",
+      "description": "Generates a vector of strings listing the projects tracked for the current day, formatted with their corresponding time durations.",
+      "params": {
+        "state": "A reference to the TrayState containing today's project data."
+      },
+      "returns": "A vector of formatted strings, or a default message if no projects are tracked for the day.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "fmt_dur"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#show_menu",
+      "label": "Function",
+      "name": "show_menu",
+      "parent": "",
+      "signature": "unsafe fn show_menu(hwnd: HWND, tray: &Tray)",
+      "description": "Displays the context menu when the tray icon is clicked. It gathers the current headline, today's project list, and dashboard URL from the shared state before rendering the menu.",
+      "params": {
+        "hwnd": "The handle of the tray window.",
+        "tray": "The Tray structure containing shared state and icon handles."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "displays a native Windows context menu and may trigger an external URL opening if 'Open history' is selected.",
+      "calls": [
+        "lock",
+        "open_url"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#base_data",
+      "label": "Function",
+      "name": "base_data",
+      "parent": "",
+      "signature": "fn base_data(hwnd: HWND) -> NOTIFYICONDATAW",
+      "description": "Creates a base NOTIFYICONDATAW structure, initializing the necessary fields like the window handle and icon ID, which is required for icon manipulation.",
+      "params": {
+        "hwnd": "The handle of the tray window."
+      },
+      "returns": "A NOTIFYICONDATAW structure initialized with base data.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#icon_data",
+      "label": "Function",
+      "name": "icon_data",
+      "parent": "",
+      "signature": "fn icon_data(hwnd: HWND, tray: &Tray) -> NOTIFYICONDATAW",
+      "description": "Constructs the full NOTIFYICONDATAW structure for the tray icon, setting the icon handle, tooltip text, and message callback based on the current application state.",
+      "params": {
+        "hwnd": "The handle of the tray window.",
+        "tray": "The Tray structure containing shared state."
+      },
+      "returns": "A NOTIFYICONDATAW structure ready to be passed to Shell_NotifyIconW.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#draw_icon",
+      "label": "Function",
+      "name": "draw_icon",
+      "parent": "",
+      "signature": "fn draw_icon(size: i32, playing: bool) -> HICON",
+      "description": "Generates a system icon handle (HICON) for the tray based on whether the application is currently playing or paused. It uses the icon_resource function to generate the raw bitmap data.",
+      "params": {
+        "size": "The desired size of the icon in pixels.",
+        "playing": "A boolean indicating the current playback state (true for playing, false for paused)."
+      },
+      "returns": "An HICON handle representing the generated icon.",
+      "raises": [],
+      "side_effects": "creates and returns a system icon handle.",
+      "calls": [
+        "icon_resource"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tray/windows.rs#icon_resource",
+      "label": "Function",
+      "name": "icon_resource",
+      "parent": "",
+      "signature": "fn icon_resource(n: usize, playing: bool) -> Vec<u8>",
+      "description": "Generates the raw bitmap data for the tray icon. It calculates pixel colors based on the playing state (green/play mark vs. grey/pause mark) and constructs the required Windows icon resource format.",
+      "params": {
+        "n": "The dimension (width/height) of the icon in pixels.",
+        "playing": "A boolean indicating the current playback state."
+      },
+      "returns": "A Vec<u8> containing the complete icon resource data.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

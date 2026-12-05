@@ -1,0 +1,173 @@
+{
+  "source_path": "/tray.rs",
+  "symbols": [
+    {
+      "id": "/src/tray.rs#TrayState",
+      "label": "Struct",
+      "name": "TrayState",
+      "parent": "",
+      "signature": "#[derive(Debug, Default, Clone)] pub struct TrayState { pub current: Option<String>, pub today: Vec<(String, i64)>, pub current_total: i64, }",
+      "description": "Struct that holds the current operational state of the application, including the active project, time spent today per project, and total time for the current project.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#TrayState.headline",
+      "label": "Method",
+      "name": "TrayState.headline",
+      "parent": "TrayState",
+      "signature": "pub fn headline(&self) -> String",
+      "description": "Generates a summary string describing the application's status. If a project is active, it formats the current project name along with today's and total time spent. If no project is active, it sums up all time spent today across all projects and formats the summary accordingly.",
+      "params": {},
+      "returns": "a formatted status string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "fmt_dur"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray",
+      "label": "Struct",
+      "name": "CodeclockTray",
+      "parent": "",
+      "signature": "pub struct CodeclockTray { pub state: TrayState, pub dashboard: Option<String>, }",
+      "description": "The main structure implementing the tray icon interface, holding the application's operational state and the URL for the dashboard.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#open_url",
+      "label": "Function",
+      "name": "open_url",
+      "parent": "",
+      "signature": "#[cfg(unix)] pub fn open_url(url: &str)",
+      "description": "Opens a specified URL in the system's default web browser on Unix-like systems. It spawns the 'xdg-open' command, logging a warning if the process fails to start.",
+      "params": {
+        "url": "the URL to open"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "spawns external process 'xdg-open'",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#open_url",
+      "label": "Function",
+      "name": "open_url",
+      "parent": "",
+      "signature": "#[cfg(windows)] pub fn open_url(url: &str)",
+      "description": "Opens a specified URL in the system's default web browser on Windows. It delegates the opening action to the platform-specific `crate::platform::windows::open_url` function, logging a warning if an error occurs.",
+      "params": {
+        "url": "the URL to open"
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "calls platform-specific function to open URL",
+      "calls": [
+        "crate::platform::windows::open_url"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.id",
+      "label": "Method",
+      "name": "CodeclockTray.id",
+      "parent": "CodeclockTray",
+      "signature": "fn id(&self) -> String",
+      "description": "Returns a static identifier string for the tray icon, which is hardcoded to \"codeclock\".",
+      "params": {},
+      "returns": "\"codeclock\" string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.MENU_ON_ACTIVATE",
+      "label": "Constant",
+      "name": "MENU_ON_ACTIVATE",
+      "parent": "CodeclockTray",
+      "signature": "const MENU_ON_ACTIVATE: bool = true;",
+      "description": "A constant flag indicating that a left click on the tray icon should display the associated menu.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.title",
+      "label": "Method",
+      "name": "CodeclockTray.title",
+      "parent": "CodeclockTray",
+      "signature": "fn title(&self) -> String",
+      "description": "Generates and returns the title string displayed for the tray icon, which is derived from the state's headline.",
+      "params": {},
+      "returns": "the headline string from TrayState",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "TrayState.headline"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.icon_name",
+      "label": "Method",
+      "name": "CodeclockTray.icon_name",
+      "parent": "CodeclockTray",
+      "signature": "fn icon_name(&self) -> String",
+      "description": "Determines and returns the appropriate symbolic name for the tray icon based on whether a project is currently active. It returns 'media-playback-start-symbolic' if a project is active, otherwise it returns 'media-playback-pause-symbolic'.",
+      "params": {},
+      "returns": "a symbolic icon name string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.tool_tip",
+      "label": "Method",
+      "name": "CodeclockTray.tool_tip",
+      "parent": "CodeclockTray",
+      "signature": "fn tool_tip(&self) -> ksni::ToolTip",
+      "description": "Constructs and returns the tooltip object for the tray icon. The tooltip title is the state's headline, and the description lists the time spent today for every project, formatted with duration.",
+      "params": {},
+      "returns": "a ksni::ToolTip structure",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "fmt_dur"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/tray.rs#CodeclockTray.menu",
+      "label": "Method",
+      "name": "CodeclockTray.menu",
+      "parent": "CodeclockTray",
+      "signature": "fn menu(&self) -> Vec<ksni::MenuItem<Self>>",
+      "description": "Builds and returns the menu structure for the tray icon. It includes items showing the current status, a separator, a list of time spent per project today, another separator, an option to open the dashboard history if a URL is configured, and a 'Quit' option that terminates the process.",
+      "params": {},
+      "returns": "a vector of ksni::MenuItem structures",
+      "raises": [],
+      "side_effects": "terminates the process upon selecting 'Quit'",
+      "calls": [
+        "open_url"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "component": {
+    "name": "weekly",
+    "source_path": "/weekly.rs",
+    "doc_path": "/weekly.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component functions as a high-level reporting service responsible for generating comprehensive, time-based Markdown reports summarizing activity across weekly periods. It aggregates raw time blocks from a data store, calculating totals by machine, project, and day. The core logic involves structuring data into 'Week' and 'Run' aggregates, which are then formatted into detailed Markdown pages for weekly, current, and global index views."
+  },
+  "graph_nodes": [
+    {
+      "id": "/weekly.rs#PATHS",
+      "label": "Constant",
+      "name": "PATHS",
+      "signature": "const PATHS: [&str; 2] = [\"README.md\", \"reports\"];"
+    },
+    {
+      "id": "/weekly.rs#monday_of",
+      "label": "Function",
+      "name": "monday_of",
+      "signature": "pub fn monday_of(day: NaiveDate) -> NaiveDate"
+    },
+    {
+      "id": "/weekly.rs#week_path",
+      "label": "Function",
+      "name": "week_path",
+      "signature": "pub fn week_path(monday: NaiveDate) -> String"
+    },
+    {
+      "id": "/weekly.rs#midnight",
+      "label": "Function",
+      "name": "midnight",
+      "signature": "fn midnight(day: NaiveDate) -> i64"
+    },
+    {
+      "id": "/weekly.rs#local_day",
+      "label": "Function",
+      "name": "local_day",
+      "signature": "fn local_day(ts: i64) -> NaiveDate"
+    },
+    {
+      "id": "/weekly.rs#hm",
+      "label": "Function",
+      "name": "hm",
+      "signature": "fn hm(ts: i64) -> String"
+    },
+    {
+      "id": "/weekly.rs#clip",
+      "label": "Function",
+      "name": "clip",
+      "signature": "fn clip(b: &Block, from: i64, to: i64) -> i64"
+    },
+    {
+      "id": "/weekly.rs#esc",
+      "label": "Function",
+      "name": "esc",
+      "signature": "fn esc(s: &str) -> String"
+    },
+    {
+      "id": "/weekly.rs#row",
+      "label": "Function",
+      "name": "row",
+      "signature": "fn row(cells: &[String]) -> String"
+    },
+    {
+      "id": "/weekly.rs#dur_or_blank",
+      "label": "Function",
+      "name": "dur_or_blank",
+      "signature": "fn dur_or_blank(secs: i64) -> String"
+    },
+    {
+      "id": "/weekly.rs#ranked",
+      "label": "Function",
+      "name": "ranked",
+      "signature": "fn ranked(map: BTreeMap<&str, i64>) -> Vec<(&str, i64)>"
+    },
+    {
+      "id": "/weekly.rs#Run",
+      "label": "Struct",
+      "name": "Run",
+      "signature": "struct Run<'a> {"
+    },
+    {
+      "id": "/weekly.rs#Day",
+      "label": "Type Alias",
+      "name": "Day",
+      "signature": "type Day<'a> = (NaiveDate, i64, BTreeMap<&'a str, i64>, Vec<Run<'a>>);"
+    },
+    {
+      "id": "/weekly.rs#Week",
+      "label": "Struct",
+      "name": "Week",
+      "signature": "struct Week<'a> {"
+    },
+    {
+      "id": "/weekly.rs#Week::new",
+      "label": "Method",
+      "name": "new",
+      "signature": "fn new(monday: NaiveDate, blocks: &[&'a Block]) -> Self"
+    },
+    {
+      "id": "/weekly.rs#Week::worked",
+      "label": "Method",
+      "name": "worked",
+      "signature": "fn worked(&self) -> usize"
+    },
+    {
+      "id": "/weekly.rs#Week::dates",
+      "label": "Method",
+      "name": "dates",
+      "signature": "fn dates(&self) -> String"
+    },
+    {
+      "id": "/weekly.rs#Week::body",
+      "label": "Method",
+      "name": "body",
+      "signature": "fn body(&self) -> Vec<String>"
+    },
+    {
+      "id": "/weekly.rs#share",
+      "label": "Function",
+      "name": "share",
+      "signature": "fn share(s: i64, total: i64) -> String"
+    },
+    {
+      "id": "/weekly.rs#finish",
+      "label": "Function",
+      "name": "finish",
+      "signature": "fn finish(mut lines: Vec<String>) -> String"
+    },
+    {
+      "id": "/weekly.rs#week_page",
+      "label": "Function",
+      "name": "week_page",
+      "signature": "fn week_page(w: &Week, prev: Option<NaiveDate>, next: Option<NaiveDate>) -> String"
+    },
+    {
+      "id": "/weekly.rs#front_page",
+      "label": "Function",
+      "name": "front_page",
+      "signature": "fn front_page(w: &Week, has_page: bool, last: Option<NaiveDate>) -> String"
+    },
+    {
+      "id": "/weekly.rs#index_page",
+      "label": "Function",
+      "name": "index_page",
+      "signature": "fn index_page(weeks: &[Week]) -> String"
+    },
+    {
+      "id": "/weekly.rs#put",
+      "label": "Function",
+      "name": "put",
+      "signature": "fn put(path: &Path, text: &str) -> Result<bool>"
+    },
+    {
+      "id": "/weekly.rs#update",
+      "label": "Function",
+      "name": "update",
+      "signature": "pub fn update(store: &Store, dir: &Path, today: NaiveDate) -> Result<bool>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/weekly.rs",
+      "target": "/store.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/weekly.rs",
+      "target": "/report.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "chrono"
+    ],
+    "has_side_effects": true
+  }
+}

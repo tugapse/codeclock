@@ -1,0 +1,105 @@
+{
+  "component": {
+    "name": "windows.rs",
+    "source_path": "/tray/windows.rs",
+    "doc_path": "/tray/windows.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the system tray functionality specifically for the Windows OS, managing the icon's lifecycle via a dedicated thread and Windows API calls. It handles user interactions by displaying context menus populated with application state data. It acts as the Windows-specific service layer for tray management, integrating with core state via CodeclockTray and utilizing report formatting for tooltips."
+  },
+  "graph_nodes": [
+    {
+      "id": "/tray/windows.rs#Handle",
+      "label": "Class",
+      "name": "Handle",
+      "signature": "pub struct Handle"
+    },
+    {
+      "id": "/tray/windows.rs#CodeclockTray",
+      "label": "Class",
+      "name": "CodeclockTray",
+      "signature": "impl CodeclockTray"
+    },
+    {
+      "id": "/tray/windows.rs#lock",
+      "label": "Function",
+      "name": "lock",
+      "signature": "fn lock(shared: &Shared) -> MutexGuard<'_, CodeclockTray>"
+    },
+    {
+      "id": "/tray/windows.rs#create",
+      "label": "Function",
+      "name": "create",
+      "signature": "unsafe fn create(shared: Shared) -> Result<HWND>"
+    },
+    {
+      "id": "/tray/windows.rs#message_loop",
+      "label": "Function",
+      "name": "message_loop",
+      "signature": "unsafe fn message_loop()"
+    },
+    {
+      "id": "/tray/windows.rs#wndproc",
+      "label": "Function",
+      "name": "wndproc",
+      "signature": "unsafe extern \"system\" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT"
+    },
+    {
+      "id": "/tray/windows.rs#project_lines",
+      "label": "Function",
+      "name": "project_lines",
+      "signature": "fn project_lines(state: &TrayState) -> Vec<String>"
+    },
+    {
+      "id": "/tray/windows.rs#show_menu",
+      "label": "Function",
+      "name": "show_menu",
+      "signature": "unsafe fn show_menu(hwnd: HWND, tray: &Tray)"
+    },
+    {
+      "id": "/tray/windows.rs#base_data",
+      "label": "Function",
+      "name": "base_data",
+      "signature": "fn base_data(hwnd: HWND) -> NOTIFYICONDATAW"
+    },
+    {
+      "id": "/tray/windows.rs#icon_data",
+      "label": "Function",
+      "name": "icon_data",
+      "signature": "fn icon_data(hwnd: HWND, tray: &Tray) -> NOTIFYICONDATAW"
+    },
+    {
+      "id": "/tray/windows.rs#draw_icon",
+      "label": "Function",
+      "name": "draw_icon",
+      "signature": "fn draw_icon(size: i32, playing: bool) -> HICON"
+    },
+    {
+      "id": "/tray/windows.rs#icon_resource",
+      "label": "Function",
+      "name": "icon_resource",
+      "signature": "fn icon_resource(n: usize, playing: bool) -> Vec<u8>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/tray/windows.rs",
+      "target": "/tray/tray.rs",
+      "relation": "imports"
+    },
+    {
+      "source": "/tray/windows.rs",
+      "target": "/report/report.rs",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "windows_sys"
+    ],
+    "has_side_effects": true
+  }
+}

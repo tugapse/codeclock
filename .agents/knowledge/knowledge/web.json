@@ -1,0 +1,164 @@
+{
+  "component": {
+    "name": "web.rs",
+    "source_path": "/web.rs",
+    "doc_path": "/web.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the HTTP server interface for the application's history dashboard. It exposes endpoints for viewing block data, project summaries, and real-time status via JSON APIs. It enforces strict security checks, such as host validation and required headers, before processing requests. The server orchestrates data retrieval from the Store and manages shared live state across threads."
+  },
+  "graph_nodes": [
+    {
+      "id": "/web.rs#Live",
+      "label": "Class",
+      "name": "Live",
+      "signature": "#[derive(Debug, Default, Clone)] pub struct Live { pub project: Option<String>, pub block: Option<i64> }"
+    },
+    {
+      "id": "/web.rs#SharedLive",
+      "label": "Type",
+      "name": "SharedLive",
+      "signature": "pub type SharedLive = Arc<Mutex<Live>>"
+    },
+    {
+      "id": "/web.rs#url",
+      "label": "Function",
+      "name": "url",
+      "signature": "pub fn url(port: u16) -> String"
+    },
+    {
+      "id": "/web.rs#spawn",
+      "label": "Function",
+      "name": "spawn",
+      "signature": "pub fn spawn(port: u16, db: PathBuf, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>) -> Result<()>"
+    },
+    {
+      "id": "/web.rs#serve",
+      "label": "Function",
+      "name": "serve",
+      "signature": "pub fn serve(port: u16, db: PathBuf, roots: Vec<PathBuf>, sync: Option<sync::Worker>) -> Result<()>"
+    },
+    {
+      "id": "/web.rs#App",
+      "label": "Class",
+      "name": "App",
+      "signature": "struct App { port: u16, store: Store, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker> }"
+    },
+    {
+      "id": "/web.rs#Reply",
+      "label": "Class",
+      "name": "Reply",
+      "signature": "struct Reply { status: u16, kind: &'static str, body: Vec<u8>, extra: Vec<(&'static str, String)> }"
+    },
+    {
+      "id": "/web.rs#BlockEdit",
+      "label": "Class",
+      "name": "BlockEdit",
+      "signature": "#[derive(Deserialize)] struct BlockEdit { project: String, start: i64, end: i64 }"
+    },
+    {
+      "id": "/web.rs#handle",
+      "label": "Method",
+      "name": "handle",
+      "signature": "fn handle(&self, mut req: Request)"
+    },
+    {
+      "id": "/web.rs#header",
+      "label": "Method",
+      "name": "header",
+      "signature": "fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str>"
+    },
+    {
+      "id": "/web.rs#allowed_host",
+      "label": "Method",
+      "name": "allowed_host",
+      "signature": "fn allowed_host(&self, value: &str) -> bool"
+    },
+    {
+      "id": "/web.rs#route",
+      "label": "Method",
+      "name": "route",
+      "signature": "fn route(&self, req: &mut Request) -> Result<Reply>"
+    },
+    {
+      "id": "/web.rs#edit",
+      "label": "Method",
+      "name": "edit",
+      "signature": "fn edit(&self, id: i64, e: BlockEdit) -> Result<Reply>"
+    },
+    {
+      "id": "/web.rs#live_json",
+      "label": "Method",
+      "name": "live_json",
+      "signature": "fn live_json(&self) -> Value"
+    },
+    {
+      "id": "/web.rs#sync_status",
+      "label": "Method",
+      "name": "sync_status",
+      "signature": "fn sync_status(&self) -> Value"
+    },
+    {
+      "id": "/web.rs#window",
+      "label": "Function",
+      "name": "window",
+      "signature": "fn window(query: &str) -> Option<(i64, i64)>"
+    },
+    {
+      "id": "/web.rs#local",
+      "label": "Function",
+      "name": "local",
+      "signature": "fn local(ts: i64) -> String"
+    },
+    {
+      "id": "/web.rs#day",
+      "label": "Function",
+      "name": "day",
+      "signature": "fn day(ts: i64) -> String"
+    },
+    {
+      "id": "/web.rs#to_csv",
+      "label": "Function",
+      "name": "to_csv",
+      "signature": "fn to_csv(blocks: &[Block], from: i64, to: i64) -> String"
+    },
+    {
+      "id": "/web.rs#csv_field",
+      "label": "Function",
+      "name": "csv_field",
+      "signature": "fn csv_field(v: &str) -> String"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/web.rs",
+      "target": "/src/store.rs",
+      "relation": "imports"
+    },
+    {
+      "source": "/web.rs",
+      "target": "/src/sync.rs",
+      "relation": "imports"
+    },
+    {
+      "source": "/web.rs",
+      "target": "/src/project.rs",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "std::io",
+      "std::path",
+      "std::sync",
+      "anyhow",
+      "chrono",
+      "serde",
+      "serde_json",
+      "tiny_http"
+    ],
+    "has_side_effects": true
+  }
+}

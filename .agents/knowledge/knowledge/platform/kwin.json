@@ -1,0 +1,89 @@
+{
+  "component": {
+    "name": "KwinFocus",
+    "source_path": "/platform/kwin.rs",
+    "doc_path": "/platform/kwin.json",
+    "type": "service"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements a specialized service to monitor active window focus within a KDE Plasma environment, circumventing Wayland restrictions by injecting a custom JavaScript script into KWin. It establishes a D-Bus session connection to receive real-time focus updates via a custom interface. The core logic manages the connection lifecycle, script loading, and state persistence, exposing focus data through the FocusSource trait for application consumption."
+  },
+  "graph_nodes": [
+    {
+      "id": "/platform/kwin.rs#KwinFocus",
+      "label": "Struct",
+      "name": "KwinFocus",
+      "signature": "pub struct KwinFocus"
+    },
+    {
+      "id": "/platform/kwin.rs#State",
+      "label": "Struct",
+      "name": "State",
+      "signature": "struct State"
+    },
+    {
+      "id": "/platform/kwin.rs#FocusIface",
+      "label": "Struct",
+      "name": "FocusIface",
+      "signature": "struct FocusIface"
+    },
+    {
+      "id": "/platform/kwin.rs#window_from",
+      "label": "Function",
+      "name": "window_from",
+      "signature": "fn window_from(caption: String, class: String, pid: &str) -> Option<WindowInfo>"
+    },
+    {
+      "id": "/platform/kwin.rs#script",
+      "label": "Function",
+      "name": "script",
+      "signature": "fn script(dest: &str) -> String"
+    },
+    {
+      "id": "/platform/kwin.rs#KwinFocus::connect",
+      "label": "Method",
+      "name": "connect",
+      "signature": "pub fn connect() -> Result<Self>"
+    },
+    {
+      "id": "/platform/kwin.rs#KwinFocus::focused",
+      "label": "Method",
+      "name": "focused",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>"
+    },
+    {
+      "id": "/platform/kwin.rs#KwinFocus::kwin_owner",
+      "label": "Method",
+      "name": "kwin_owner",
+      "signature": "fn kwin_owner(&self) -> Result<String>"
+    },
+    {
+      "id": "/platform/kwin.rs#KwinFocus::call",
+      "label": "Method",
+      "name": "call",
+      "signature": "fn call<R>(&self, path: &str, iface: &str, method: &str, args: &(impl serde::Serialize + zbus::zvariant::DynamicType)) -> Result<R>"
+    },
+    {
+      "id": "/platform/kwin.rs#Drop",
+      "label": "Trait Implementation",
+      "name": "Drop",
+      "signature": "impl Drop for KwinFocus"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/platform/kwin.rs",
+      "target": "/sync.rs",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "zbus",
+      "serde"
+    ],
+    "has_side_effects": true
+  }
+}

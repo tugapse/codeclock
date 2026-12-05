@@ -1,0 +1,55 @@
+{
+  "component": {
+    "name": "legacy.rs",
+    "source_path": "/legacy.rs",
+    "doc_path": "/legacy.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component serves as a critical, one-time migration utility responsible for transitioning the application's identity from 'playtime' to 'codeclock'. It systematically handles data integrity by stopping the old service, relocating configuration and database directories, and updating Git repository settings within the sync directory. It functions as a bootstrapping script, ensuring a clean transition by checking for existing configurations before executing filesystem and system command operations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/legacy.rs#migrate",
+      "label": "Function",
+      "name": "migrate",
+      "signature": "pub fn migrate()"
+    },
+    {
+      "id": "/legacy.rs#move_dir",
+      "label": "Function",
+      "name": "move_dir",
+      "signature": "fn move_dir(from: &Path, to: &PathBuf) -> bool"
+    },
+    {
+      "id": "/legacy.rs#git_email",
+      "label": "Function",
+      "name": "git_email",
+      "signature": "fn git_email(clone: &Path) -> String"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/legacy.rs",
+      "target": "/config.rs",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/legacy.rs",
+      "target": "/sync.rs",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [
+      "CODECLOCK_DB",
+      "CODECLOCK_SYNC_DIR"
+    ],
+    "external_dependencies": [
+      "std::path",
+      "std::process",
+      "dirs"
+    ],
+    "has_side_effects": true
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "component": {
+    "name": "X11Focus",
+    "source_path": "/platform/x11.rs",
+    "doc_path": "/platform/x11.json",
+    "type": "class"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component, X11Focus, implements the FocusSource trait to determine the currently focused window within an X11 desktop environment. It establishes a connection to the X server and queries specific X11 properties, such as _NET_ACTIVE_WINDOW, to identify the active window. It encapsulates detailed window metadata, including class name, title, and PID, into a WindowInfo structure, providing a standardized abstraction for focus tracking across the application."
+  },
+  "graph_nodes": [
+    {
+      "id": "/platform/x11.rs#X11Focus",
+      "label": "Class",
+      "name": "X11Focus",
+      "signature": ""
+    },
+    {
+      "id": "/platform/x11.rs#connect",
+      "label": "Function",
+      "name": "connect",
+      "signature": "pub fn connect() -> Result<Self>"
+    },
+    {
+      "id": "/platform/x11.rs#property",
+      "label": "Method",
+      "name": "property",
+      "signature": "fn property(&self, window: Window, prop: Atom, kind: Atom) -> Result<Vec<u8>>"
+    },
+    {
+      "id": "/platform/x11.rs#active_window",
+      "label": "Method",
+      "name": "active_window",
+      "signature": "fn active_window(&self) -> Result<Option<Window>>"
+    },
+    {
+      "id": "/platform/x11.rs#info",
+      "label": "Method",
+      "name": "info",
+      "signature": "pub fn info(&self, window: Window) -> Result<WindowInfo>"
+    },
+    {
+      "id": "/platform/x11.rs#name",
+      "label": "Method",
+      "name": "name",
+      "signature": "fn name(&self) -> &'static str"
+    },
+    {
+      "id": "/platform/x11.rs#focused",
+      "label": "Method",
+      "name": "focused",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/platform/x11.rs",
+      "target": "/platform/x11.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "x11rb"
+    ],
+    "has_side_effects": true
+  }
+}

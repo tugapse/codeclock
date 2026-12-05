@@ -1,0 +1,57 @@
+{
+  "component": {
+    "name": "report.rs",
+    "source_path": "/report.rs",
+    "doc_path": "/report.json",
+    "type": "utility"
+  },
+  "vector_memory": {
+    "semantic_summary": "This utility module provides core time manipulation functions essential for data reporting and windowing. It calculates Unix timestamps for the start of the current day and the preceding Monday (start of the week). It also includes a helper to format raw time durations (in seconds) into a human-readable string. The functions rely heavily on the 'chrono' library for accurate local time handling."
+  },
+  "graph_nodes": [
+    {
+      "id": "/report.rs#fmt_dur",
+      "label": "Function",
+      "name": "fmt_dur",
+      "signature": "pub fn fmt_dur(secs: i64) -> String"
+    },
+    {
+      "id": "/report.rs#start_of_today",
+      "label": "Function",
+      "name": "start_of_today",
+      "signature": "pub fn start_of_today() -> i64"
+    },
+    {
+      "id": "/report.rs#start_of_week",
+      "label": "Function",
+      "name": "start_of_week",
+      "signature": "pub fn start_of_week() -> i64"
+    },
+    {
+      "id": "/report.rs#local_ts",
+      "label": "Function",
+      "name": "local_ts",
+      "signature": "fn local_ts(dt: chrono::NaiveDateTime) -> i64"
+    },
+    {
+      "id": "/report.rs#now",
+      "label": "Function",
+      "name": "now",
+      "signature": "pub fn now() -> i64"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/report.rs",
+      "target": "/report.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "chrono"
+    ],
+    "has_side_effects": true
+  }
+}

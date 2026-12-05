@@ -1,0 +1,317 @@
+{
+  "source_path": "/platform/windows.rs",
+  "symbols": [
+    {
+      "id": "/platform/windows.rs#BACKGROUND_ENV",
+      "label": "Constant",
+      "name": "BACKGROUND_ENV",
+      "parent": "",
+      "signature": "pub const BACKGROUND_ENV: &str = \"CODECLOCK_BACKGROUND\";",
+      "description": "A string flag used to identify processes launched specifically for background operation, allowing the application to distinguish between foreground and background runs.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#RUN_KEY",
+      "label": "Constant",
+      "name": "RUN_KEY",
+      "parent": "",
+      "signature": "const RUN_KEY: &str = r\"Software\\Microsoft\\Windows\\CurrentVersion\\Run\";",
+      "description": "The registry key path used to configure the application to start automatically upon user sign-in.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#RUN_VALUE",
+      "label": "Constant",
+      "name": "RUN_VALUE",
+      "parent": "",
+      "signature": "const RUN_VALUE: &str = \"codeclock\";",
+      "description": "The value name used within the registry key to specify the application to run at startup.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#INSTANCE_LOCK",
+      "label": "Constant",
+      "name": "INSTANCE_LOCK",
+      "parent": "",
+      "signature": "const INSTANCE_LOCK: &str = r\"Local\\codeclock-run\";",
+      "description": "The name of the mutex used to enforce single-instance behavior, scoped to the current user's session.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#wide",
+      "label": "Function",
+      "name": "wide",
+      "parent": "",
+      "signature": "pub fn wide(s: impl AsRef<OsStr>) -> Vec<u16>",
+      "description": "Converts a string slice into a NUL-terminated UTF-16 vector, which is required for many Windows API calls.",
+      "params": {
+        "s": "The string slice to convert"
+      },
+      "returns": "A vector of u16 containing the UTF-16 representation, terminated by a null character.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#WindowsFocus",
+      "label": "Struct",
+      "name": "WindowsFocus",
+      "parent": "",
+      "signature": "pub struct WindowsFocus;",
+      "description": "Struct that implements the FocusSource trait to determine the currently focused window on Windows.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#WindowsFocus.info",
+      "label": "Method",
+      "name": "WindowsFocus.info",
+      "parent": "WindowsFocus",
+      "signature": "pub fn info(hwnd: HWND) -> Result<WindowInfo>",
+      "description": "Retrieves the class name, window title, and process ID associated with a specific window handle (HWND).",
+      "params": {
+        "hwnd": "The window handle to inspect"
+      },
+      "returns": "A Result containing the WindowInfo struct, or an error if the window handle is invalid.",
+      "raises": [
+        "bail! when no window handle is provided"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#WindowsFocus.focused",
+      "label": "Method",
+      "name": "WindowsFocus.focused",
+      "parent": "WindowsFocus",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>",
+      "description": "Returns the WindowInfo of the foreground window by calling GetForegroundWindow; returns None if no window currently has focus.",
+      "params": {
+        "self": "The instance of WindowsFocus"
+      },
+      "returns": "A Result containing an Option<WindowInfo>, which is None if no window is focused.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "WindowsFocus.info"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#process_name",
+      "label": "Function",
+      "name": "process_name",
+      "parent": "",
+      "signature": "pub fn process_name(pid: u32) -> String",
+      "description": "Extracts the executable name (without path or extension) from a given Process ID (pid) by querying process information.",
+      "params": {
+        "pid": "The process ID to resolve"
+      },
+      "returns": "The executable name as a String, or an empty string if the process cannot be found or queried.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#Session",
+      "label": "Struct",
+      "name": "Session",
+      "parent": "",
+      "signature": "pub struct Session;",
+      "description": "Struct that provides methods to check system idle time and session lock status for the current Windows session.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#Session.connect",
+      "label": "Method",
+      "name": "Session.connect",
+      "parent": "Session",
+      "signature": "pub fn connect() -> Result<Self>",
+      "description": "Creates and returns a new instance of the Session struct.",
+      "params": {},
+      "returns": "A Result containing a new Session instance.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#Session.idle_secs",
+      "label": "Method",
+      "name": "Session.idle_secs",
+      "parent": "Session",
+      "signature": "pub fn idle_secs(&mut self) -> Option<u64>",
+      "description": "Calculates the number of seconds that have passed since the last keyboard or mouse input by querying system input information.",
+      "params": {
+        "self": "The instance of Session"
+      },
+      "returns": "An Option<u64> containing the time in seconds, or None if input information retrieval fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#Session.locked",
+      "label": "Method",
+      "name": "Session.locked",
+      "parent": "Session",
+      "signature": "pub fn locked(&self) -> bool",
+      "description": "Checks if the current Windows session is locked by querying session information via WTSQuerySessionInformationW.",
+      "params": {
+        "self": "The instance of Session"
+      },
+      "returns": "A boolean indicating whether the session is locked.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#open_url",
+      "label": "Function",
+      "name": "open_url",
+      "parent": "",
+      "signature": "pub fn open_url(url: &str) -> Result<()>",
+      "description": "Executes the default system action to open a specified URL using the OS shell via ShellExecuteW.",
+      "params": {
+        "url": "The URL string to be opened"
+      },
+      "returns": "A Result indicating success or failure of the shell execution.",
+      "raises": [
+        "anyhow::Error if ShellExecuteW returns a value less than or equal to 32"
+      ],
+      "side_effects": "Executes an external process via the OS shell.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#claim_single_instance",
+      "label": "Function",
+      "name": "claim_single_instance",
+      "parent": "",
+      "signature": "pub fn claim_single_instance() -> Result<()>",
+      "description": "Attempts to create a named mutex to ensure that only one instance of the application runs per session; it fails if the mutex already exists.",
+      "params": {},
+      "returns": "A Result indicating success if the lock was acquired, or an error if it failed or if another instance is running.",
+      "raises": [
+        "bail! if mutex creation fails or if the mutex already exists"
+      ],
+      "side_effects": "Creates or opens a Windows Mutex object.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#already_running",
+      "label": "Function",
+      "name": "already_running",
+      "parent": "",
+      "signature": "pub fn already_running() -> bool",
+      "description": "Checks if a mutex named INSTANCE_LOCK already exists in the system without attempting to claim it.",
+      "params": {},
+      "returns": "A boolean indicating if another instance is currently running.",
+      "raises": [],
+      "side_effects": "Opens a Windows Mutex object.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#owns_console",
+      "label": "Function",
+      "name": "owns_console",
+      "parent": "",
+      "signature": "pub fn owns_console() -> bool",
+      "description": "Determines if the current process was started with its own console window, by querying the list of console processes.",
+      "params": {},
+      "returns": "A boolean indicating if the process owns a console.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#in_background",
+      "label": "Function",
+      "name": "in_background",
+      "parent": "",
+      "signature": "pub fn in_background() -> bool",
+      "description": "Checks if the process was launched in the background by checking for the presence of the CODECLOCK_BACKGROUND environment variable.",
+      "params": {},
+      "returns": "A boolean indicating if the process is running in the background.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#start_in_background",
+      "label": "Function",
+      "name": "start_in_background",
+      "parent": "",
+      "signature": "pub fn start_in_background() -> Result<()>",
+      "description": "Launches a detached, non-console copy of the application executable by spawning a new process with specific creation flags.",
+      "params": {},
+      "returns": "A Result indicating success or failure of spawning the background process.",
+      "raises": [
+        "anyhow::Error if finding the executable fails or if spawning the process fails"
+      ],
+      "side_effects": "Spawns a new, detached process.",
+      "calls": [
+        "Command::new"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/platform/windows.rs#install_autostart",
+      "label": "Function",
+      "name": "install_autostart",
+      "parent": "",
+      "signature": "pub fn install_autostart(exe: &Path) -> Result<String>",
+      "description": "Writes a registry key under HKCU\\Run to ensure the application starts automatically upon user sign-in, returning the path of the written key.",
+      "params": {
+        "exe": "The path to the executable to be run at startup"
+      },
+      "returns": "A Result containing the string path of the written registry key.",
+      "raises": [
+        "bail! if writing the registry key fails"
+      ],
+      "side_effects": "Writes to the Windows Registry (HKEY_CURRENT_USER).",
+      "calls": [
+        "RegSetKeyValueW"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

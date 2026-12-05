@@ -1,0 +1,213 @@
+{
+  "source_path": "/config.rs",
+  "symbols": [
+    {
+      "id": "src/config.rs#Config",
+      "label": "Class",
+      "name": "Config",
+      "parent": "",
+      "signature": "pub struct Config { ... }",
+      "description": "Struct that holds all application configuration parameters, including idle limits, project roots, and editor definitions. It dictates how the system identifies active work sessions and manages synchronization behavior.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::default",
+      "label": "Constructor",
+      "name": "Config::default",
+      "parent": "Config",
+      "signature": "impl Default for Config { fn default() -> Self }",
+      "description": "Creates a default instance of Config, setting predefined values for idle timeouts, sample frequencies, and default project roots.",
+      "params": {},
+      "returns": "a Config struct with default values",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::path",
+      "label": "Method",
+      "name": "Config::path",
+      "parent": "Config",
+      "signature": "pub fn path() -> PathBuf",
+      "description": "Calculates and returns the absolute PathBuf where the configuration file is expected to reside, constructing the path within the user's configuration directory.",
+      "params": {},
+      "returns": "the absolute PathBuf for the configuration file",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::load",
+      "label": "Method",
+      "name": "Config::load",
+      "parent": "Config",
+      "signature": "pub fn load() -> Result<Self>",
+      "description": "Loads the configuration from the expected path. If the file does not exist, it gracefully returns a Config instance populated with default values.",
+      "params": {},
+      "returns": "the loaded Config struct, or an error if loading fails",
+      "raises": [
+        "anyhow::Error when reading or parsing the configuration file"
+      ],
+      "side_effects": "reads from the filesystem",
+      "calls": [
+        "Config::load_from"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::load_from",
+      "label": "Method",
+      "name": "Config::load_from",
+      "parent": "Config",
+      "signature": "pub fn load_from(path: &Path) -> Result<Self>",
+      "description": "Loads configuration settings from a specific provided path. If the path does not exist, it returns a Config instance initialized with default values.",
+      "params": {
+        "path": "the path from which to load the configuration"
+      },
+      "returns": "the loaded Config struct, or a default Config if the file is missing",
+      "raises": [
+        "anyhow::Error when reading the file or parsing TOML"
+      ],
+      "side_effects": "reads from the filesystem",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::write_default_if_missing",
+      "label": "Method",
+      "name": "Config::write_default_if_missing",
+      "parent": "Config",
+      "signature": "pub fn write_default_if_missing() -> Result<PathBuf>",
+      "description": "Ensures that the configuration directory and file exist at the expected path. If the file is missing, it creates the directory structure and writes the default configuration to the file.",
+      "params": {},
+      "returns": "the path to the configuration file",
+      "raises": [
+        "std::io::Error when creating directories or writing the file"
+      ],
+      "side_effects": "writes to the filesystem (creates directories and file)",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::machine",
+      "label": "Method",
+      "name": "Config::machine",
+      "parent": "Config",
+      "signature": "pub fn machine(&self) -> String",
+      "description": "Determines the machine identifier string used for synchronization. If the stored machine name is empty, it calls a default machine name generator; otherwise, it cleans the stored name.",
+      "params": {
+        "self": "the Config instance"
+      },
+      "returns": "the machine identifier string",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "crate::sync::default_machine",
+        "crate::sync::clean_name"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::roots",
+      "label": "Method",
+      "name": "Config::roots",
+      "parent": "Config",
+      "signature": "pub fn roots(&self) -> Vec<PathBuf>",
+      "description": "Expands all stored project root paths, resolving any tilde (~) references to the user's home directory, and returns them as a vector of PathBufs.",
+      "params": {
+        "self": "the Config instance"
+      },
+      "returns": "a vector of PathBuf objects representing expanded project root directories",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "expand_home"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config::editor_for",
+      "label": "Method",
+      "name": "Config::editor_for",
+      "parent": "Config",
+      "signature": "pub fn editor_for(&self, window_class: &str, process_name: &str) -> Option<&Editor>",
+      "description": "Searches the configured list of editors to find a match based on either the provided window class or process name. The comparison is case-insensitive.",
+      "params": {
+        "window_class": "the window class string to check",
+        "process_name": "the process name string to check"
+      },
+      "returns": "an optional reference to the matching Editor struct",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#SyncSettings",
+      "label": "Class",
+      "name": "SyncSettings",
+      "parent": "",
+      "signature": "pub struct SyncSettings { ... }",
+      "description": "Struct that holds settings related to machine identification and synchronization intervals for multi-machine operation.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#SyncSettings::default",
+      "label": "Constructor",
+      "name": "SyncSettings::default",
+      "parent": "SyncSettings",
+      "signature": "impl Default for SyncSettings { fn default() -> Self }",
+      "description": "Provides default values for synchronization settings, setting the machine name to empty and the interval to 900 seconds.",
+      "params": {},
+      "returns": "a SyncSettings struct with default values",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Editor",
+      "label": "Class",
+      "name": "Editor",
+      "parent": "",
+      "signature": "pub struct Editor { ... }",
+      "description": "Struct that defines criteria used to identify specific editors, based on their window class or process name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#expand_home",
+      "label": "Function",
+      "name": "expand_home",
+      "parent": "",
+      "signature": "pub fn expand_home(path: &str) -> PathBuf",
+      "description": "Expands tilde (~) references found in a given string path to point to the user's actual home directory, handling both '~' and '~\\'.",
+      "params": {
+        "path": "the string path potentially containing tilde references"
+      },
+      "returns": "the PathBuf with the tilde expanded",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "dirs::home_dir"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

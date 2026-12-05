@@ -1,0 +1,85 @@
+{
+  "source_path": "/legacy.rs",
+  "symbols": [
+    {
+      "id": "/src/legacy.rs#OLD",
+      "label": "Constant",
+      "name": "OLD",
+      "parent": "",
+      "signature": "const OLD: &str = \"playtime\";",
+      "description": "Stores the string literal \"playtime\", representing the legacy service name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/legacy.rs#NEW",
+      "label": "Constant",
+      "name": "NEW",
+      "parent": "",
+      "signature": "const NEW: &str = \"codeclock\";",
+      "description": "Stores the string literal \"codeclock\", representing the new service name.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/legacy.rs#migrate",
+      "label": "Function",
+      "name": "migrate",
+      "parent": "",
+      "signature": "pub fn migrate()",
+      "description": "Executes the full migration process, systematically stopping the legacy service, relocating configuration files, moving the database directory, and updating Git repository configurations from the old name (\"playtime\") to the new name (\"codeclock\"). It returns early if the new environment variables are set or if no old data/config/unit files exist.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "Interacts heavily with the filesystem (reading, renaming, deleting files and directories) and executes external system commands (systemctl, git).",
+      "calls": [
+        "move_dir",
+        "git_email"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/legacy.rs#move_dir",
+      "label": "Function",
+      "name": "move_dir",
+      "parent": "",
+      "signature": "fn move_dir(from: &Path, to: &PathBuf) -> bool",
+      "description": "Attempts to rename or move a directory from a source path to a destination path. It returns false if the source does not exist, if the destination already exists, or if the rename operation fails, logging the error to stderr.",
+      "params": {
+        "from": "The source path of the directory to move",
+        "to": "The destination path for the directory"
+      },
+      "returns": "true if the move was successful, false otherwise",
+      "raises": [],
+      "side_effects": "Mutates the filesystem by renaming directories.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/legacy.rs#git_email",
+      "label": "Function",
+      "name": "git_email",
+      "parent": "",
+      "signature": "fn git_email(clone: &Path) -> String",
+      "description": "Extracts the user email configured in the Git repository located at the given clone path. It attempts to replace the old service name part of the email with the new service name, preserving the machine identifier if one exists.",
+      "params": {
+        "clone": "The path to the Git repository clone"
+      },
+      "returns": "A string representing the updated email address",
+      "raises": [],
+      "side_effects": "Executes an external 'git config' command.",
+      "calls": [
+        "Command::new(\"git\")...args(\"config\", \"user.email\")"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

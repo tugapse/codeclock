@@ -1,0 +1,408 @@
+{
+  "source_path": "/web.rs",
+  "symbols": [
+    {
+      "id": "/src/web.rs#PAGE",
+      "label": "Constant",
+      "name": "PAGE",
+      "parent": "",
+      "signature": "const PAGE: &str = include_str!(\"web/index.html\");",
+      "description": "A static string slice containing the HTML content for the dashboard page, loaded from the 'web/index.html' file.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#MAX_BODY",
+      "label": "Constant",
+      "name": "MAX_BODY",
+      "parent": "",
+      "signature": "const MAX_BODY: u64 = 16 * 1024;",
+      "description": "Defines the maximum allowed size (in bytes) for the request body.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#Live",
+      "label": "Struct",
+      "name": "Live",
+      "parent": "",
+      "signature": "#[derive(Debug, Default, Clone)] pub struct Live {",
+      "description": "Holds the current operational state of the daemon, tracking the active project name and the currently counted block ID.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#SharedLive",
+      "label": "Type",
+      "name": "SharedLive",
+      "parent": "",
+      "signature": "pub type SharedLive = Arc<Mutex<Live>>;",
+      "description": "A thread-safe, shared reference to the Live state, allowing multiple threads to safely access and modify the current daemon state.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#url",
+      "label": "Function",
+      "name": "url",
+      "parent": "",
+      "signature": "pub fn url(port: u16) -> String {",
+      "description": "Constructs the full URL string for the dashboard server, fixing the host to 127.0.0.1.",
+      "params": {
+        "port": "The port number the server is running on."
+      },
+      "returns": "The complete URL string.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#spawn",
+      "label": "Function",
+      "name": "spawn",
+      "parent": "",
+      "signature": "pub fn spawn(port: u16, db: PathBuf, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>) -> Result<()> {",
+      "description": "Starts the HTTP server in a background thread, allowing the main process to continue running while the dashboard serves requests.",
+      "params": {
+        "port": "The port number to listen on.",
+        "db": "The path to the database file.",
+        "roots": "A vector of root paths for project scanning.",
+        "live": "The shared, thread-safe state object.",
+        "sync": "An optional synchronization worker instance."
+      },
+      "returns": "A Result indicating success or failure during server startup.",
+      "raises": [
+        "anyhow::Error when binding to the specified port fails",
+        "anyhow::Error when opening the store fails"
+      ],
+      "side_effects": "Starts a new background thread to handle incoming HTTP requests and initializes the Store.",
+      "calls": [
+        "Store::open"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#serve",
+      "label": "Function",
+      "name": "serve",
+      "parent": "",
+      "signature": "pub fn serve(port: u16, db: PathBuf, roots: Vec<PathBuf>, sync: Option<sync::Worker>) -> Result<()> {",
+      "description": "Runs the HTTP server in the foreground, blocking the current thread until the server is stopped.",
+      "params": {
+        "port": "The port number to listen on.",
+        "db": "The path to the database file.",
+        "roots": "A vector of root paths for project scanning.",
+        "sync": "An optional synchronization worker instance."
+      },
+      "returns": "A Result indicating success or failure during server operation.",
+      "raises": [
+        "anyhow::Error when binding to the specified port fails"
+      ],
+      "side_effects": "Runs the main server loop, blocking execution.",
+      "calls": [
+        "Store::open"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App",
+      "label": "Struct",
+      "name": "App",
+      "parent": "",
+      "signature": "struct App {",
+      "description": "Manages the application state and handles the routing of incoming HTTP requests to the appropriate handler logic.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#Reply",
+      "label": "Struct",
+      "name": "Reply",
+      "parent": "",
+      "signature": "struct Reply {",
+      "description": "Represents a complete HTTP response, encapsulating the status code, content type, body data, and any custom headers.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#Reply.json",
+      "label": "Method",
+      "name": "Reply.json",
+      "parent": "Reply",
+      "signature": "fn json(status: u16, v: Value) -> Self {",
+      "description": "Creates a Reply instance configured to return JSON content type with the specified status code and payload.",
+      "params": {
+        "status": "The HTTP status code to return.",
+        "v": "The JSON payload (serde_json::Value)."
+      },
+      "returns": "A Reply struct configured for JSON response.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#Reply.error",
+      "label": "Method",
+      "name": "Reply.error",
+      "parent": "Reply",
+      "signature": "fn error(status: u16, msg: &str) -> Self {",
+      "description": "Creates a Reply instance configured to return a standardized JSON error message with the specified status code.",
+      "params": {
+        "status": "The HTTP status code to return.",
+        "msg": "The error message string."
+      },
+      "returns": "A Reply struct configured for error response.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#BlockEdit",
+      "label": "Struct",
+      "name": "BlockEdit",
+      "parent": "",
+      "signature": "#[derive(Deserialize)] struct BlockEdit {",
+      "description": "A data structure used to deserialize incoming JSON payloads for editing or updating a block record.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.handle",
+      "label": "Method",
+      "name": "App.handle",
+      "parent": "App",
+      "signature": "fn handle(&self, mut req: Request) {",
+      "description": "Processes an incoming HTTP request by first routing it to the appropriate handler, then constructing and sending the final response.",
+      "params": {
+        "req": "The incoming HTTP Request object."
+      },
+      "returns": "",
+      "raises": [],
+      "side_effects": "Sends the resulting HTTP response back to the client via req.respond().",
+      "calls": [
+        "App.route"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.header",
+      "label": "Method",
+      "name": "App.header",
+      "parent": "App",
+      "signature": "fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str> {",
+      "description": "Extracts the value of a specific header field from the incoming HTTP request, ignoring case during comparison.",
+      "params": {
+        "req": "The incoming HTTP Request.",
+        "name": "The name of the header to retrieve."
+      },
+      "returns": "An optional string slice containing the header value.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.allowed_host",
+      "label": "Method",
+      "name": "App.allowed_host",
+      "parent": "App",
+      "signature": "fn allowed_host(&self, value: &str) -> bool {",
+      "description": "Checks if the provided host string matches either '127.0.0.1:<port>' or 'localhost:<port>' for the current server instance.",
+      "params": {
+        "value": "The host string received from the request header."
+      },
+      "returns": "True if the host is allowed, false otherwise.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.route",
+      "label": "Method",
+      "name": "App.route",
+      "parent": "App",
+      "signature": "fn route(&self, req: &mut Request) -> Result<Reply> {",
+      "description": "Routes the request based on its method and path, performing initial security checks (Host validation, Origin/X-Codeclock checks for write operations) before dispatching to specific handlers.",
+      "params": {
+        "req": "A mutable reference to the incoming HTTP Request."
+      },
+      "returns": "A Result containing the appropriate Reply structure or an error.",
+      "raises": [
+        "anyhow::Error if URL parsing fails"
+      ],
+      "side_effects": "",
+      "calls": [
+        "App.header"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.edit",
+      "label": "Method",
+      "name": "App.edit",
+      "parent": "App",
+      "signature": "fn edit(&self, id: i64, e: BlockEdit) -> Result<Reply> {",
+      "description": "Attempts to update an existing block record identified by ID with new project, start, and end times, after validating constraints like project name format, time ordering, and overlap.",
+      "params": {
+        "id": "The ID of the block to modify.",
+        "e": "The BlockEdit structure containing new data."
+      },
+      "returns": "A Result containing the Reply structure upon success or an error Reply.",
+      "raises": [
+        "anyhow::Error if store operations fail"
+      ],
+      "side_effects": "",
+      "calls": [
+        "Store::overlaps",
+        "Store::update_block"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.live_json",
+      "label": "Method",
+      "name": "App.live_json",
+      "parent": "App",
+      "signature": "fn live_json(&self) -> Value {",
+      "description": "Generates a JSON Value representing the current live state, including the active project, block ID, and the current sync status.",
+      "params": {},
+      "returns": "A serde_json::Value containing the live state data.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "App.sync_status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#App.sync_status",
+      "label": "Method",
+      "name": "App.sync_status",
+      "parent": "App",
+      "signature": "fn sync_status(&self) -> Value {",
+      "description": "Retrieves the current synchronization status by calling the sync module's status function, passing the store and repository directory.",
+      "params": {},
+      "returns": "A serde_json::Value containing the sync status.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [
+        "sync::status"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#window",
+      "label": "Function",
+      "name": "window",
+      "parent": "",
+      "signature": "fn window(query: &str) -> Option<(i64, i64)> {",
+      "description": "Parses the 'from' and 'to' parameters from a URL query string, returning them as a tuple of i64 if both are present and 'from' is less than 'to'.",
+      "params": {
+        "query": "The raw query string from the URL."
+      },
+      "returns": "An Option containing the (from, to) tuple, or None if parsing fails or the condition (from < to) is not met.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#local",
+      "label": "Function",
+      "name": "local",
+      "parent": "",
+      "signature": "fn local(ts: i64) -> String {",
+      "description": "Converts a Unix timestamp (i64) into a formatted local date and time string (YYYY-MM-DD HH:MM:SS).",
+      "params": {
+        "ts": "The Unix timestamp."
+      },
+      "returns": "A formatted local date/time string, or an empty string if conversion fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#day",
+      "label": "Function",
+      "name": "day",
+      "parent": "",
+      "signature": "fn day(ts: i64) -> String {",
+      "description": "Extracts and returns the date portion (YYYY-MM-DD) from a given Unix timestamp.",
+      "params": {
+        "ts": "The Unix timestamp."
+      },
+      "returns": "A string containing only the date part, or an empty string if extraction fails.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#to_csv",
+      "label": "Function",
+      "name": "to_csv",
+      "parent": "",
+      "signature": "fn to_csv(blocks: &[Block], from: i64, to: i64) -> String {",
+      "description": "Converts a slice of Block records into a CSV formatted string, clipping the start and end times of each block to the specified window boundaries.",
+      "params": {
+        "blocks": "A slice of Block records to convert.",
+        "from": "The start timestamp of the reporting window.",
+        "to": "The end timestamp of the reporting window."
+      },
+      "returns": "A string containing the data in CSV format.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/web.rs#csv_field",
+      "label": "Function",
+      "name": "csv_field",
+      "parent": "",
+      "signature": "fn csv_field(v: &str) -> String {",
+      "description": "Formats a string field for CSV output, applying quoting rules and escaping internal quotes if the field contains delimiters or special characters.",
+      "params": {
+        "v": "The string value to format."
+      },
+      "returns": "The properly quoted and escaped string for CSV.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

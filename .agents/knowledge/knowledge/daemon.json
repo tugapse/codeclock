@@ -1,0 +1,140 @@
+{
+  "component": {
+    "name": "daemon.rs",
+    "source_path": "/daemon.rs",
+    "doc_path": "/daemon.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the core background service (Daemon) responsible for monitoring user desktop activity in real-time. It continuously samples system state, including focused windows and active projects, translating this raw data into structured observations. It orchestrates interactions with configuration, data tracking, persistent storage, and a web dashboard, ensuring continuous operation until a graceful shutdown signal is received."
+  },
+  "graph_nodes": [
+    {
+      "id": "/daemon.rs#Sampler",
+      "label": "Class",
+      "name": "Sampler",
+      "signature": "pub struct Sampler"
+    },
+    {
+      "id": "/daemon.rs#Sample",
+      "label": "Struct",
+      "name": "Sample",
+      "signature": "#[derive(Debug, Default)] pub struct Sample"
+    },
+    {
+      "id": "/daemon.rs#Sampler::new",
+      "label": "Function",
+      "name": "new",
+      "signature": "pub fn new(cfg: Config) -> Self"
+    },
+    {
+      "id": "/daemon.rs#Sampler::sample",
+      "label": "Method",
+      "name": "sample",
+      "signature": "pub fn sample(&mut self) -> Sample"
+    },
+    {
+      "id": "/daemon.rs#run",
+      "label": "Function",
+      "name": "run",
+      "signature": "pub fn run(cfg: Config) -> Result<()>"
+    },
+    {
+      "id": "/daemon.rs#CodeclockTray",
+      "label": "Struct",
+      "name": "CodeclockTray",
+      "signature": "CodeclockTray { state: TrayState, dashboard: web::url }"
+    },
+    {
+      "id": "/daemon.rs#TrayState",
+      "label": "Type",
+      "name": "TrayState",
+      "signature": "TrayState { current: String, today: i64, current_total: i64 }"
+    },
+    {
+      "id": "/daemon.rs#AtomicBool",
+      "label": "Type",
+      "name": "AtomicBool",
+      "signature": "std::sync::atomic::AtomicBool"
+    },
+    {
+      "id": "/daemon.rs#Arc",
+      "label": "Type",
+      "name": "Arc",
+      "signature": "std::sync::Arc"
+    },
+    {
+      "id": "/daemon.rs#Instant",
+      "label": "Type",
+      "name": "Instant",
+      "signature": "std::time::Instant"
+    },
+    {
+      "id": "/daemon.rs#Duration",
+      "label": "Type",
+      "name": "Duration",
+      "signature": "std::time::Duration"
+    },
+    {
+      "id": "/daemon.rs#Result",
+      "label": "Type",
+      "name": "Result",
+      "signature": "anyhow::Result"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/daemon.rs",
+      "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/platform.rs",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/project.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/report.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/store.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/tracker.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/tray.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/web.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/daemon.rs",
+      "target": "/sync.json",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "signal_hook"
+    ],
+    "has_side_effects": true
+  }
+}

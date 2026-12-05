@@ -1,0 +1,340 @@
+{
+  "source_path": "/sync.rs",
+  "symbols": [
+    {
+      "id": "src/sync.rs#default_machine",
+      "label": "Function",
+      "name": "default_machine",
+      "parent": "",
+      "signature": "pub fn default_machine() -> String",
+      "description": "Determines a canonical machine identifier string by checking environment variables for the computer name and falling back to reading system hostname files. It combines the sanitized hostname with the operating system name.",
+      "params": {},
+      "returns": "A string formatted as \"<hostname>-<os>\"",
+      "raises": [],
+      "side_effects": "Reads environment variables and system files (/proc/sys/kernel/hostname or /etc/hostname).",
+      "calls": [
+        "clean_name"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#clean_name",
+      "label": "Function",
+      "name": "clean_name",
+      "parent": "",
+      "signature": "pub fn clean_name(name: &str) -> String",
+      "description": "Sanitizes an input string to create a filesystem-safe name suitable for use as a directory. It converts the string to lowercase, replaces non-alphanumeric characters with hyphens, and trims leading/trailing hyphens.",
+      "params": {
+        "name": "The string to sanitize"
+      },
+      "returns": "A sanitized string, defaulting to \"machine\" if the input is empty after sanitization.",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#repo_dir",
+      "label": "Function",
+      "name": "repo_dir",
+      "parent": "",
+      "signature": "pub fn repo_dir() -> PathBuf",
+      "description": "Determines the absolute path for the local synchronization repository. It first checks the \"CODECLOCK_SYNC_DIR\" environment variable; if not set, it defaults to a path derived from the Store's default path.",
+      "params": {},
+      "returns": "A PathBuf pointing to the synchronization directory.",
+      "raises": [],
+      "side_effects": "Reads the \"CODECLOCK_SYNC_DIR\" environment variable.",
+      "calls": [
+        "Store.default_path"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#is_enabled",
+      "label": "Function",
+      "name": "is_enabled",
+      "parent": "",
+      "signature": "pub fn is_enabled(dir: &Path) -> bool",
+      "description": "Checks if a given directory has been initialized as a Git repository by verifying the existence of the .git subdirectory.",
+      "params": {
+        "dir": "The directory path to check"
+      },
+      "returns": "True if the directory is a Git repository, false otherwise.",
+      "raises": [],
+      "side_effects": "Checks the filesystem for the existence of a directory.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#Outcome",
+      "label": "Struct",
+      "name": "Outcome",
+      "parent": "",
+      "signature": "#[derive(Debug, Default, Clone, Serialize)] pub struct Outcome {",
+      "description": "Holds the results summary of a single synchronization attempt. It tracks the number of changes sent and received, whether the operation was online, and any encountered error.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#git",
+      "label": "Function",
+      "name": "git",
+      "parent": "",
+      "signature": "fn git(dir: &Path, args: &[&str]) -> Result<Output>",
+      "description": "Executes an external 'git' command within a specified directory. It sets specific environment variables to ensure non-interactive operation, failing fast if the command execution fails.",
+      "params": {
+        "dir": "The directory in which to run the git command",
+        "args": "The arguments to pass to the git command"
+      },
+      "returns": "The Output structure from the git command, wrapped in a Result.",
+      "raises": [
+        "anyhow::Error if the git command fails to run or executes unsuccessfully"
+      ],
+      "side_effects": "Executes an external 'git' process.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#git_ok",
+      "label": "Function",
+      "name": "git_ok",
+      "parent": "",
+      "signature": "fn git_ok(dir: &Path, args: &[&str]) -> Result<String>",
+      "description": "Executes a git command and returns its standard output as a string, but only if the command succeeds. If the command fails, it returns an error containing the command arguments and the error message from stderr.",
+      "params": {
+        "dir": "The directory in which to run the git command",
+        "args": "The arguments to pass to the git command"
+      },
+      "returns": "The stdout of the git command as a String.",
+      "raises": [
+        "anyhow::Error if the git command fails"
+      ],
+      "side_effects": "Executes an external 'git' process.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#init",
+      "label": "Function",
+      "name": "init",
+      "parent": "",
+      "signature": "pub fn init(url: &str, dir: &Path, machine: &str, reuse: bool) -> Result<()>",
+      "description": "Clones a remote Git repository into the specified directory, preparing it for a specific machine. It checks if the directory is already initialized, and refuses to proceed if another machine's data already exists in the target machine's folder, unless the 'reuse' flag is set.",
+      "params": {
+        "url": "The URL of the remote Git repository",
+        "dir": "The local directory where the repository should be cloned",
+        "machine": "The unique identifier for this machine",
+        "reuse": "If true, allows overwriting existing machine data if the directory is already initialized."
+      },
+      "returns": "Ok(()) on successful initialization.",
+      "raises": [
+        "anyhow::Error if the directory is already a sync repository",
+        "anyhow::Error if the git clone fails",
+        "anyhow::Error if data for a different machine already exists and reuse is false"
+      ],
+      "side_effects": "Clones a remote repository using 'git clone', creates necessary directories, and configures git user details.",
+      "calls": [
+        "git_ok",
+        "is_enabled",
+        "fs::create_dir_all",
+        "fs::read_dir",
+        "fs::remove_dir_all"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#run",
+      "label": "Function",
+      "name": "run",
+      "parent": "",
+      "signature": "pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Outcome>",
+      "description": "Executes a complete synchronization cycle. It first exports local changes to machine-specific JSONL files and commits them. It then attempts to pull remote changes, imports them into the store, runs report generation, and finally pushes local commits if online. If a pull fails, it attempts a retry mechanism.",
+      "params": {
+        "store": "The persistent data store instance",
+        "dir": "The path to the synchronization repository",
+        "machine": "The unique identifier for this machine",
+        "network": "If true, performs pull/push operations; otherwise, only handles local file I/O."
+      },
+      "returns": "An Outcome struct detailing the results of the sync attempt.",
+      "raises": [
+        "anyhow::Error if the repository is not set up",
+        "anyhow::Error if file locking fails"
+      ],
+      "side_effects": "Acquires a file lock in the .git directory, writes to JSONL files, executes git commands (pull, push, rebase), and updates store metadata.",
+      "calls": [
+        "export",
+        "git",
+        "git_ok",
+        "import",
+        "report",
+        "Store.set_meta"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#export",
+      "label": "Function",
+      "name": "export",
+      "parent": "",
+      "signature": "fn export(store: &Store, dir: &Path, machine: &str) -> Result<usize>",
+      "description": "Writes all unsynced events from the store to the current month's JSONL file within the machine's directory structure. It then stages and commits these changes to the local Git repository, finally marking the events as synced in the store.",
+      "params": {
+        "store": "The persistent data store instance",
+        "dir": "The path to the synchronization repository",
+        "machine": "The unique identifier for this machine"
+      },
+      "returns": "The count of events successfully exported and committed.",
+      "raises": [
+        "anyhow::Error if writing to the file or committing to git fails"
+      ],
+      "side_effects": "Creates or appends to a monthly JSONL file, stages files, commits to git, and updates the store's synced status.",
+      "calls": [
+        "git_ok",
+        "store.unsynced",
+        "store.mark_synced"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#PULL",
+      "label": "Constant",
+      "name": "PULL",
+      "parent": "",
+      "signature": "const PULL: &[&str] = &[\"pull\", \"--rebase\", \"-X\", \"ours\", \"--quiet\"]",
+      "description": "A constant array defining the arguments used for pulling changes from the remote repository, specifically instructing git to rebase while favoring the local changes ('ours') during conflicts.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#report",
+      "label": "Function",
+      "name": "report",
+      "parent": "",
+      "signature": "fn report(store: &Store, dir: &Path, machine: &str) -> Result<()>",
+      "description": "Rebuilds application reports by calling the weekly update logic and commits the resulting changes to the Git repository if any files were modified. It uses the machine name in the commit message.",
+      "params": {
+        "store": "The persistent data store instance",
+        "dir": "The path to the synchronization repository",
+        "machine": "The unique identifier for this machine"
+      },
+      "returns": "Ok(()) if the report generation and commit succeed.",
+      "raises": [
+        "anyhow::Error if report generation or git commit fails"
+      ],
+      "side_effects": "Calls `weekly::update` to generate reports, stages the report files, and commits them to git.",
+      "calls": [
+        "crate::weekly::update",
+        "git_ok"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#import",
+      "label": "Function",
+      "name": "import",
+      "parent": "",
+      "signature": "fn import(store: &Store, dir: &Path) -> Result<usize>",
+      "description": "Reads all machine-specific JSONL files from the repository directory. It tracks the read offset for each file to ensure idempotency, reads only new lines, deserializes them into Events, and applies them to the store, returning the total count of applied changes.",
+      "params": {
+        "store": "The persistent data store instance",
+        "dir": "The path to the synchronization repository"
+      },
+      "returns": "The total number of events successfully applied to the store.",
+      "raises": [
+        "anyhow::Error if reading directory entries or files fails"
+      ],
+      "side_effects": "Reads multiple JSONL files from disk, updates the store's file offsets, and mutates the store by applying events.",
+      "calls": [
+        "store.file_offset",
+        "store.set_file_offset",
+        "store.apply"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#status",
+      "label": "Function",
+      "name": "status",
+      "parent": "",
+      "signature": "pub fn status(store: &Store, dir: &Path) -> serde_json::Value",
+      "description": "Generates a JSON object summarizing the current synchronization status. It reports whether the repository is enabled, the timestamp of the last sync, the last online sync time, and any recorded errors.",
+      "params": {
+        "store": "The persistent data store instance",
+        "dir": "The path to the synchronization repository"
+      },
+      "returns": "A serde_json::Value containing the sync status.",
+      "raises": [],
+      "side_effects": "Reads metadata from the Store.",
+      "calls": [
+        "store.meta",
+        "is_enabled"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#Worker",
+      "label": "Struct",
+      "name": "Worker",
+      "parent": "",
+      "signature": "#[derive(Clone)] pub struct Worker {",
+      "description": "Manages the background synchronization thread. It holds a sender channel used to communicate with the worker thread, allowing external requests to trigger syncs or wait for results.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#Worker.start",
+      "label": "Method",
+      "name": "Worker.start",
+      "parent": "Worker",
+      "signature": "pub fn start(db: PathBuf, dir: PathBuf, machine: String, interval: Duration) -> Result<Self>",
+      "description": "Initializes and spawns the background worker thread. This thread runs the synchronization cycle periodically based on the provided interval, and also listens for immediate sync requests.",
+      "params": {
+        "db": "Path to the database file",
+        "dir": "Path to the sync repository directory",
+        "machine": "The machine identifier string",
+        "interval": "The duration between automatic sync attempts"
+      },
+      "returns": "A Worker instance containing the communication sender.",
+      "raises": [
+        "anyhow::Error if opening the store or spawning the thread fails"
+      ],
+      "side_effects": "Spawns a new OS thread that continuously runs the sync logic, reads the database, and interacts with the filesystem and git.",
+      "calls": [
+        "Store::open",
+        "run"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/sync.rs#Worker.sync_now",
+      "label": "Method",
+      "name": "Worker.sync_now",
+      "parent": "Worker",
+      "signature": "pub fn sync_now(&self, timeout: Duration) -> Result<Outcome, String>",
+      "description": "Triggers an immediate synchronization run on the background thread and blocks until a result is received or the specified timeout is reached. If the thread has stopped, it returns an error.",
+      "params": {
+        "timeout": "The maximum duration to wait for the sync operation to complete"
+      },
+      "returns": "The Outcome struct from the sync operation, or a string error if the thread is unavailable or times out.",
+      "raises": [
+        "String if the sync thread has stopped",
+        "String if the sync operation exceeds the specified timeout"
+      ],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

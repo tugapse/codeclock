@@ -1,0 +1,174 @@
+{
+  "source_path": "/tracker.rs",
+  "symbols": [
+    {
+      "id": "src/tracker.rs#RESUME_GAP",
+      "label": "Constant",
+      "name": "RESUME_GAP",
+      "parent": "",
+      "signature": "pub const RESUME_GAP: i64 = 120;",
+      "description": "Defines the longest absence from the editor after which the previous time block is carried on.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Observation",
+      "label": "Struct",
+      "name": "Observation",
+      "parent": "",
+      "signature": "#[derive(Debug, Clone, Default, PartialEq)] pub struct Observation { ... }",
+      "description": "Represents the state observed at a single point in time, detailing the focused work, idle time since last input, and whether the system is locked.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Work",
+      "label": "Struct",
+      "name": "Work",
+      "parent": "",
+      "signature": "#[derive(Debug, Clone, PartialEq)] pub struct Work { ... }",
+      "description": "Defines the specific project and editor that is currently in focus.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Current",
+      "label": "Struct",
+      "name": "Current",
+      "parent": "",
+      "signature": "struct Current { ... }",
+      "description": "Internal structure holding the details of the currently active time block, including its ID, project, and start/end timestamps.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Pending",
+      "label": "Struct",
+      "name": "Pending",
+      "parent": "",
+      "signature": "struct Pending { ... }",
+      "description": "Internal structure used to track another project that has gained focus but has not yet met the minimum switch duration.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker",
+      "label": "Class",
+      "name": "Tracker",
+      "parent": "",
+      "signature": "pub struct Tracker { ... }",
+      "description": "The main stateful tracker object responsible for processing time ticks from observations to calculate active work time based on configured rules.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker::new",
+      "label": "Constructor",
+      "name": "Tracker::new",
+      "parent": "Tracker",
+      "signature": "pub fn new(idle_timeout_secs: u64, sample_secs: u64) -> Self",
+      "description": "Constructs a new Tracker instance, initializing internal timing parameters such as idle timeout and maximum gap based on provided sample rates.",
+      "params": {
+        "idle_timeout_secs": "The maximum allowed idle time before a block is terminated.",
+        "sample_secs": "The interval between observations, used to calculate the maximum gap for suspension detection."
+      },
+      "returns": "a new Tracker instance",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker::with_min_switch",
+      "label": "Method",
+      "name": "Tracker::with_min_switch",
+      "parent": "Tracker",
+      "signature": "pub fn with_min_switch(mut self, secs: u64) -> Self",
+      "description": "Configures the Tracker to enforce a minimum duration before a focus change is registered as a true project switch.",
+      "params": {
+        "secs": "The minimum duration in seconds required for a focus change to be considered a switch."
+      },
+      "returns": "a new Tracker instance with the updated minimum switch setting",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker::current_project",
+      "label": "Method",
+      "name": "Tracker::current_project",
+      "parent": "Tracker",
+      "signature": "pub fn current_project(&self) -> Option<&str>",
+      "description": "Returns an optional string slice representing the project that is currently being tracked by the Tracker.",
+      "params": {},
+      "returns": "an optional string slice of the current project name",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker::current_block",
+      "label": "Method",
+      "name": "Tracker::current_block",
+      "parent": "Tracker",
+      "signature": "pub fn current_block(&self) -> Option<i64>",
+      "description": "Returns an optional i64 ID corresponding to the time block that is currently active and being extended.",
+      "params": {},
+      "returns": "an optional i64 block ID",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/tracker.rs#Tracker::tick",
+      "label": "Method",
+      "name": "Tracker::tick",
+      "parent": "Tracker",
+      "signature": "pub fn tick(&mut self, now: i64, obs: &Observation, sink: &mut dyn Sink) -> Result<()>",
+      "description": "Processes a single observation, updating the internal state machine. It determines if the current block should continue, end due to idle timeout, or if a new block should be opened or resumed based on system state and focus changes.",
+      "params": {
+        "now": "The current timestamp (i64) for the observation.",
+        "obs": "The Observation struct containing the state at the current timestamp.",
+        "sink": "A mutable reference to the Sink trait implementation used to record block start/end events."
+      },
+      "returns": "a Result indicating success or failure during sink operations",
+      "raises": [
+        "anyhow::Error when sink operations fail"
+      ],
+      "side_effects": "Mutates internal state (current, pending, last_tick); calls Sink methods to record block boundaries.",
+      "calls": [
+        "Sink.set_end",
+        "Sink.resumable",
+        "Sink.open_block"
+      ],
+      "docstring_drift": ""
+    }
+  ]
+}

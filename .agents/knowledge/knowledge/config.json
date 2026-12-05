@@ -1,0 +1,96 @@
+{
+  "component": {
+    "name": "Config",
+    "source_path": "/config.rs",
+    "doc_path": "/config.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component defines the core configuration structure (`Config`) for the application, managing global settings like idle timeouts, sampling rates, and project root definitions. It handles loading settings from a TOML file located in the user's configuration directory, providing robust defaults if the file is absent. It acts as the central data model, interfacing with synchronization logic and editor identification mechanisms."
+  },
+  "graph_nodes": [
+    {
+      "id": "/config.rs#Config",
+      "label": "Struct",
+      "name": "Config",
+      "signature": "struct Config"
+    },
+    {
+      "id": "/config.rs#SyncSettings",
+      "label": "Struct",
+      "name": "SyncSettings",
+      "signature": "struct SyncSettings"
+    },
+    {
+      "id": "/config.rs#Editor",
+      "label": "Struct",
+      "name": "Editor",
+      "signature": "struct Editor"
+    },
+    {
+      "id": "/config.rs#Config::path",
+      "label": "Function",
+      "name": "path",
+      "signature": "fn path() -> PathBuf"
+    },
+    {
+      "id": "/config.rs#Config::load",
+      "label": "Function",
+      "name": "load",
+      "signature": "fn load() -> Result<Self>"
+    },
+    {
+      "id": "/config.rs#Config::load_from",
+      "label": "Function",
+      "name": "load_from",
+      "signature": "fn load_from(path: &Path) -> Result<Self>"
+    },
+    {
+      "id": "/config.rs#Config::write_default_if_missing",
+      "label": "Function",
+      "name": "write_default_if_missing",
+      "signature": "fn write_default_if_missing() -> Result<PathBuf>"
+    },
+    {
+      "id": "/config.rs#Config::machine",
+      "label": "Method",
+      "name": "machine",
+      "signature": "fn machine(&self) -> String"
+    },
+    {
+      "id": "/config.rs#Config::roots",
+      "label": "Method",
+      "name": "roots",
+      "signature": "fn roots(&self) -> Vec<PathBuf>"
+    },
+    {
+      "id": "/config.rs#Config::editor_for",
+      "label": "Method",
+      "name": "editor_for",
+      "signature": "fn editor_for(&self, window_class: &str, process_name: &str) -> Option<&Editor>"
+    },
+    {
+      "id": "/config.rs#expand_home",
+      "label": "Function",
+      "name": "expand_home",
+      "signature": "fn expand_home(path: &str) -> PathBuf"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/config.rs",
+      "target": "/sync.rs",
+      "relation": "imports"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "serde",
+      "toml",
+      "dirs"
+    ],
+    "has_side_effects": true
+  }
+}
