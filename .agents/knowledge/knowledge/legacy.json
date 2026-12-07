@@ -1,12 +1,12 @@
 {
   "component": {
-    "name": "legacy.rs",
+    "name": "legacy",
     "source_path": "/legacy.rs",
     "doc_path": "/legacy.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component serves as a critical, one-time migration utility responsible for transitioning the application's identity from 'playtime' to 'codeclock'. It systematically handles data integrity by stopping the old service, relocating configuration and database directories, and updating Git repository settings within the sync directory. It functions as a bootstrapping script, ensuring a clean transition by checking for existing configurations before executing filesystem and system command operations."
+    "semantic_summary": "This component serves as a critical, one-time migration utility responsible for transitioning the application's operational identity from 'playtime' to 'codeclock'. It systematically handles the relocation of configuration files, database assets, and the synchronization repository across the filesystem. The function enforces a strict bootstrap check using environment variables before executing system commands like 'systemctl' and 'git' to ensure a clean, irreversible data transition."
   },
   "graph_nodes": [
     {
@@ -46,9 +46,8 @@
       "CODECLOCK_SYNC_DIR"
     ],
     "external_dependencies": [
-      "std::path",
-      "std::process",
-      "dirs"
+      "dirs",
+      "std::process"
     ],
     "has_side_effects": true
   }

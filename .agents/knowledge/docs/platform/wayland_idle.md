@@ -3,20 +3,20 @@
 | :--- | :--- |
 | **WaylandIdle** | [platform/wayland_idle.rs](/platform/wayland_idle.rs) |
 
-This component is responsible for monitoring the system's idle state by interfacing with the Wayland compositor, specifically utilizing the `ext-idle-notify-v1` protocol. It addresses the need to accurately determine when a user has stopped interacting with the desktop environment, especially in setups where standard D-Bus methods fail or are unavailable.
+This component is responsible for monitoring the idle state of the desktop environment using the `ext-idle-notify-v1` protocol provided by Wayland compositors. It specifically addresses scenarios where standard desktop services (like KDE Plasma's D-Bus interface) do not expose idle time, relying instead on the compositor's native notification mechanism. Its primary function is to track the time elapsed since the last user input event.
 
-It functions as a low-level service provider within the application architecture, acting as a specialized input monitor. It feeds its state—the time elapsed since the last user input—to higher-level components, such as those potentially found in [sync.rs](/sync.md) or [store.rs](/store.md), allowing the application to react appropriately to user inactivity.
+The `WaylandIdle` struct acts as a service layer, encapsulating the connection logic to the Wayland compositor. It integrates with the application's state management via `Shared`, which is protected by a `Mutex`. This component fits into the system's input/state monitoring architecture, providing a time-based metric that can be consumed by other parts of the application, such as [store.md](/store.md) or [sync.md](/sync.md), to determine if the user is actively engaged.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
-| `WaylandIdle::connect()` | Function | Establishes a connection to the Wayland compositor, binds necessary interfaces, and starts the event loop to monitor idle notifications. Returns a `Result` containing the initialized `WaylandIdle` instance. |
-| `WaylandIdle::idle_secs()` | Method | Retrieves the time in seconds since the last user input event. Returns `None` if the underlying Wayland connection has been lost or if the state cannot be read. |
+| `WaylandIdle::connect()` | Function | Establishes a connection to the Wayland compositor, binds necessary interfaces (`wl_registry`, `wl_seat`, `ExtIdleNotifierV1`), and starts the event loop. Returns a `Result` containing the initialized `WaylandIdle` instance. |
+| `WaylandIdle::idle_secs()` | Method | Returns the time in seconds since the last input event. Returns `None` if the underlying compositor connection has been lost. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The component initializes a connection to the Wayland display, binds the `ext-idle-notifier-v1` and `wl_seat` interfaces. It sets up a dispatch mechanism (`App` struct) to handle `ExtIdleNotificationV1` events. When an `Idled` event is received, it records the time minus a fixed `TIMEOUT_MS` (1000ms); upon receiving a `Resumed` event, it clears this state. The main thread then spawns a background thread to continuously dispatch events from the connection.
-- **Side Effects:** Interacts with the network (via Wayland connection) and spawns a background thread to manage the event loop.
-- **Error Handling:** Uses `anyhow::Result` for initialization errors, specifically catching failures when connecting to the Wayland display or when required interfaces are missing on the compositor.
+- **Core Logic:** The component initializes a Wayland connection and binds to the `ext-idle-notify-v1` interface. It uses a `Dispatch` implementation on `App` to handle events from `ExtIdleNotificationV1`. When an `Idled` event is received, it records a timestamp offset by `TIMEOUT_MS`. When a `Resumed` event occurs, the idle timestamp is cleared. The main logic runs in a dedicated thread that blocks on dispatching events.
+- **Side Effects:** The code interacts heavily with the operating system environment by connecting to the Wayland display via `Connection::connect_to_env()`. It spawns a background thread to handle continuous event reception from the compositor.
+- **Error Handling:** It uses `anyhow::Result` throughout the connection process, propagating errors such as "no Wayland display" or missing required interfaces (e.g., "the compositor has no ext-idle-notify").
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
@@ -24,4 +24,4 @@ It functions as a low-level service provider within the application architecture
 
 **Module Dependencies:**
 - **Standard/External:** `std::sync::atomic`, `std::sync`, `std::time`, `anyhow`, `wayland_client`, `wayland_protocols`
-- **Internal:** None
+- **Internal:** [platform/wayland_idle.rs](/platform/wayland_idle.rs)

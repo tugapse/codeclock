@@ -2,12 +2,12 @@
   "source_path": "/project.rs",
   "symbols": [
     {
-      "id": "src/project.rs#Projects",
+      "id": "/src/project.rs#Projects",
       "label": "Struct",
       "name": "Projects",
       "parent": "",
-      "signature": "pub struct Projects { roots: Vec<PathBuf>, folders: BTreeMap<String, String> }",
-      "description": "Struct that holds the list of configured root directories and a map linking folder names to their canonical project names. It serves as the core data structure for project context awareness.",
+      "signature": "pub struct Projects {",
+      "description": "Struct that holds the list of configured root directories and a map associating folder names with their canonical project names. It is used to manage and query project identification across the file system.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,98 +16,92 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.scan",
+      "id": "/src/project.rs#Projects.scan",
       "label": "Method",
       "name": "Projects.scan",
       "parent": "Projects",
       "signature": "pub fn scan(roots: &[PathBuf]) -> Self",
-      "description": "Scans the provided list of root paths to populate the Projects structure. It iterates through directories, skips hidden folders, and uses repo_name to determine the canonical project name for each non-hidden folder.",
+      "description": "Scans a provided list of root paths to build the Projects structure. It iterates through each root, reads its directory entries, and for non-hidden directories, attempts to resolve the canonical project name using repo_name; otherwise, it uses the folder name.",
       "params": {
-        "roots": "The slice of PathBufs representing the root directories to scan"
+        "roots": "A slice of PathBuf representing the root directories to scan"
       },
-      "returns": "A new Projects instance populated with the discovered roots and folder-to-project name mappings.",
+      "returns": "A new Projects instance populated with the discovered roots and folder-to-project name mappings",
       "raises": [],
-      "side_effects": "Performs filesystem I/O by calling std::fs::read_dir on each provided root.",
+      "side_effects": "Reads directory entries from the file system for each provided root",
       "calls": [
         "repo_name"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.from_names",
+      "id": "/src/project.rs#Projects.from_names",
       "label": "Method",
       "name": "Projects.from_names",
       "parent": "Projects",
       "signature": "#[cfg(test)] pub fn from_names(names: &[&str]) -> Self",
-      "description": "A testing helper that constructs a Projects instance from a slice of names, setting a hardcoded root path for testing purposes.",
+      "description": "A test helper that constructs a Projects instance from a provided list of names. It hardcodes a specific root path for testing purposes.",
       "params": {
         "names": "A slice of string slices representing project names"
       },
-      "returns": "A Projects instance initialized with the provided names.",
+      "returns": "A Projects instance initialized with the given names",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.len",
+      "id": "/src/project.rs#Projects.len",
       "label": "Method",
       "name": "Projects.len",
       "parent": "Projects",
       "signature": "pub fn len(&self) -> usize",
-      "description": "Returns the total count of recognized projects stored in the structure.",
-      "params": {
-        "self": ""
-      },
-      "returns": "The number of entries in the folders map.",
+      "description": "Returns the total count of distinct projects identified within the structure.",
+      "params": {},
+      "returns": "The number of projects stored in the structure",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.names",
+      "id": "/src/project.rs#Projects.names",
       "label": "Method",
       "name": "Projects.names",
       "parent": "Projects",
       "signature": "pub fn names(&self) -> Vec<String>",
-      "description": "Returns a sorted, unique list of all recognized project names. It collects all values from the folders map, sorts them, and removes duplicates.",
-      "params": {
-        "self": ""
-      },
-      "returns": "A vector of unique, sorted project name strings.",
+      "description": "Returns a sorted, unique list of all identified project names. It collects all project names from the internal map, sorts them, and removes duplicates.",
+      "params": {},
+      "returns": "A vector of unique, sorted project names",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.renamed",
+      "id": "/src/project.rs#Projects.renamed",
       "label": "Method",
       "name": "Projects.renamed",
       "parent": "Projects",
       "signature": "pub fn renamed(&self) -> Vec<(String, String)>",
-      "description": "Returns a list of tuples where the folder name differs from the assigned project name. This indicates a discrepancy between the directory name and the canonical project name derived from Git metadata.",
-      "params": {
-        "self": ""
-      },
-      "returns": "A vector of tuples, where each tuple contains (folder_name, project_name) for mismatches.",
+      "description": "Returns a list of tuples where the folder name differs from the canonical project name. This helps identify discrepancies between local folder names and Git repository names.",
+      "params": {},
+      "returns": "A vector of tuples, where each tuple contains (folder_name, project_name) for discrepancies",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.in_title",
+      "id": "/src/project.rs#Projects.in_title",
       "label": "Method",
       "name": "Projects.in_title",
       "parent": "Projects",
       "signature": "pub fn in_title(&self, title: &str) -> Option<String>",
-      "description": "Attempts to find a project name within a given window title string by parsing separators. It first strips markers from the title and then splits the title using common separators (' — ', ' – ', ' - ') to find a matching folder name in the structure.",
+      "description": "Attempts to find the project name associated with a given window title string. It first strips markers from the title, then splits the title using common separators (' — ', ' – ', ' - '), and returns the project name corresponding to the last matching part found in the folders map.",
       "params": {
-        "title": "The window title string to search within"
+        "title": "The window title string to analyze"
       },
-      "returns": "The project name found in the title, or None if no part matches a known project folder.",
+      "returns": "The project name if found in the title parts, otherwise None",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -116,33 +110,33 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.of_path",
+      "id": "/src/project.rs#Projects.of_path",
       "label": "Method",
       "name": "Projects.of_path",
       "parent": "Projects",
       "signature": "pub fn of_path(&self, path: &Path) -> Option<String>",
-      "description": "Determines the project name associated with a given file system path. It iterates through configured roots, checks if the path starts with a root, and if so, extracts the immediate subfolder to look up its project name.",
+      "description": "Determines the project name for a given file system path. It iterates through configured roots and checks if the path starts with a root; if it does, it extracts the first folder component and looks up its associated project name.",
       "params": {
         "path": "The file system path to check"
       },
-      "returns": "The project name associated with the path, or None if the path does not fall under any configured root.",
+      "returns": "The project name if the path falls within a known project folder, otherwise None",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#Projects.detect",
+      "id": "/src/project.rs#Projects.detect",
       "label": "Method",
       "name": "Projects.detect",
       "parent": "Projects",
       "signature": "pub fn detect(&self, title: &str, cwd: Option<&Path>) -> Option<String>",
-      "description": "Combines title and path checking to determine the most likely project name. It prioritizes finding a match in the window title first, falling back to checking the process's current working directory if the title search fails.",
+      "description": "Determines the project name using a prioritized lookup strategy. It first attempts to find a match using the window title via in_title; if that fails, it falls back to checking the project associated with the provided current working directory path via of_path.",
       "params": {
         "title": "The window title string",
         "cwd": "An optional reference to the current working directory path"
       },
-      "returns": "The most likely project name found, or None if neither the title nor the path yields a result.",
+      "returns": "The project name found via title or path, or None if neither yields a result",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -152,18 +146,18 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#repo_name",
+      "id": "/src/project.rs#repo_name",
       "label": "Function",
       "name": "repo_name",
       "parent": "",
       "signature": "pub fn repo_name(dir: &Path) -> Option<String>",
-      "description": "Reads Git configuration files within a directory to extract the canonical repository name from the 'origin' remote. It handles standard repository structures, worktrees, and falls back to the first remote if 'origin' is not present.",
+      "description": "Reads Git configuration files within a directory to determine the canonical repository name from the 'origin' remote URL. It handles standard .git directories, worktrees, and falls back to the first remote if 'origin' is unavailable.",
       "params": {
-        "dir": "The directory path to inspect for Git metadata"
+        "dir": "The directory path to check for Git configuration"
       },
-      "returns": "The canonical repository name string, or None if Git metadata cannot be read or found.",
+      "returns": "The canonical repository name string, or None if configuration cannot be read",
       "raises": [],
-      "side_effects": "Performs extensive filesystem I/O, reading '.git/config' and potentially other files to resolve repository metadata.",
+      "side_effects": "Reads files from the file system (.git/config, etc.)",
       "calls": [
         "remote_urls",
         "name_from_url"
@@ -171,48 +165,48 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#remote_urls",
+      "id": "/src/project.rs#remote_urls",
       "label": "Function",
       "name": "remote_urls",
       "parent": "",
       "signature": "fn remote_urls(config: &str) -> Vec<(String, String)>",
-      "description": "Parses a raw git configuration string to extract a list of (remote_name, url) pairs. It iterates through lines, identifying remote sections and extracting the 'url' key.",
+      "description": "Parses a string containing Git configuration content to extract all remote definitions. It iterates through lines, identifying remote names and extracting the associated 'url' key-value pairs.",
       "params": {
         "config": "The raw string content of a git configuration file"
       },
-      "returns": "A vector of tuples, where each tuple contains the remote name and its corresponding URL.",
+      "returns": "A vector of tuples, where each tuple contains (remote_name, url_string)",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#name_from_url",
+      "id": "/src/project.rs#name_from_url",
       "label": "Function",
       "name": "name_from_url",
       "parent": "",
       "signature": "fn name_from_url(url: &str) -> Option<String>",
-      "description": "Extracts a clean project name from a raw Git URL string. It strips trailing slashes and '.git' extensions, then takes the last segment separated by '/', ':', or '\\' as the name.",
+      "description": "Extracts the project name from a full Git repository URL string. It strips trailing slashes and '.git' extensions, then uses reverse splitting on path/colon/backslash delimiters to isolate the final segment as the name.",
       "params": {
-        "url": "The raw Git URL string"
+        "url": "The full repository URL string"
       },
-      "returns": "The extracted project name, or None if the URL is empty or cannot be parsed.",
+      "returns": "The extracted project name string, or None if the URL is empty",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/project.rs#strip_markers",
+      "id": "/src/project.rs#strip_markers",
       "label": "Function",
       "name": "strip_markers",
       "parent": "",
       "signature": "fn strip_markers(title: &str) -> String",
-      "description": "Cleans up extraneous markers from a title string, specifically removing VS Code's dirty marker ('● ') and any bracketed tags like '[SSH: devbox]'. It iteratively removes content between '[' and ']' until no more such patterns are found.",
+      "description": "Cleans up window titles by removing specific VS Code decorations. It first trims leading '●' markers, and then iteratively removes any substring enclosed in square brackets '[]' found in the title.",
       "params": {
-        "title": "The input title string potentially containing markers"
+        "title": "The raw window title string"
       },
-      "returns": "The cleaned title string.",
+      "returns": "The cleaned title string",
       "raises": [],
       "side_effects": "",
       "calls": [],

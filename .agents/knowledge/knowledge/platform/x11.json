@@ -6,7 +6,7 @@
     "type": "class"
   },
   "vector_memory": {
-    "semantic_summary": "This component, X11Focus, implements the FocusSource trait to determine the currently focused window within an X11 desktop environment. It establishes a connection to the X server and queries specific X11 properties, such as _NET_ACTIVE_WINDOW, to identify the active window. It encapsulates detailed window metadata, including class name, title, and PID, into a WindowInfo structure, providing a standardized abstraction for focus tracking across the application."
+    "semantic_summary": "X11Focus is a platform-specific service implementation responsible for querying the X11 server to determine the currently focused window. It acts as a concrete implementation of the FocusSource trait, abstracting windowing system details. It connects to the X server, interns necessary atoms, and uses X11 properties like _NET_ACTIVE_WINDOW to retrieve window details such as class, title, and PID."
   },
   "graph_nodes": [
     {

@@ -7,7 +7,7 @@
       "name": "Block",
       "parent": "",
       "signature": "pub struct Block { ... }",
-      "description": "Represents a single continuous block of work, containing metadata such as UUID, machine identifier, project name, and time range.",
+      "description": "Represents a single, stored continuous block of work, containing metadata like UUID, machine, and session ID.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "Sink",
       "parent": "",
       "signature": "pub trait Sink { ... }",
-      "description": "Defines the abstract interface for writing and reading work blocks, allowing the tracker to interact with the storage layer without knowing the underlying implementation.",
+      "description": "Defines the interface for writing and querying time blocks, requiring implementations for opening a block, setting its end time, and checking for resumable blocks.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,7 +35,7 @@
       "name": "Event",
       "parent": "",
       "signature": "#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)] #[serde(tag = \"op\", rename_all = \"lowercase\")] pub enum Event { ... }",
-      "description": "Represents a change to a block, serialized for synchronization purposes, supporting both 'Put' (creation/update) and 'Delete' operations.",
+      "description": "Represents a change (Put or Delete) intended for synchronization between machines, tagged with an operation type.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -51,7 +51,7 @@
       "signature": "pub fn id(&self) -> &str",
       "description": "Returns the unique identifier associated with the event, whether it is a Put or Delete operation.",
       "params": {},
-      "returns": "a string slice containing the event ID",
+      "returns": "the event's ID string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -63,9 +63,9 @@
       "name": "Event.at",
       "parent": "Event",
       "signature": "pub fn at(&self) -> i64",
-      "description": "Returns the timestamp associated with the event, which is used to determine the chronological order of changes.",
+      "description": "Returns the timestamp associated with the event, which is used to determine the order of changes during synchronization.",
       "params": {},
-      "returns": "the event timestamp (i64)",
+      "returns": "the event's timestamp (i64)",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -77,7 +77,7 @@
       "name": "Store",
       "parent": "",
       "signature": "pub struct Store { ... }",
-      "description": "The main database handler that implements the persistence layer using SQLite, managing connections and metadata for work blocks.",
+      "description": "The main persistence handler, managing the SQLite connection and machine context. It provides methods for querying and modifying time blocks.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -91,7 +91,7 @@
       "name": "SESSION_GAP",
       "parent": "",
       "signature": "pub const SESSION_GAP: i64 = 30 * 60;",
-      "description": "A constant defining the default duration in seconds after a block that allows a new block to join the same session.",
+      "description": "A constant defining the default duration, in seconds, after a block that allows a new block to join the same session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -105,11 +105,11 @@
       "name": "day_start",
       "parent": "",
       "signature": "fn day_start(ts: i64) -> i64",
-      "description": "Calculates the Unix timestamp corresponding to the beginning of the day for a given timestamp (ts).",
+      "description": "Calculates the Unix timestamp corresponding to the beginning of the day for a given timestamp `ts`. It uses the local timezone.",
       "params": {
-        "ts": "the Unix timestamp"
+        "ts": "The Unix timestamp to convert to the start of its day"
       },
-      "returns": "the Unix timestamp of the local midnight of the given day",
+      "returns": "the Unix timestamp of the local midnight for that day",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -121,11 +121,11 @@
       "name": "clock",
       "parent": "",
       "signature": "fn clock() -> i64",
-      "description": "Returns the current time as a Unix timestamp, which is used as the 'updated_at' clock for database operations.",
+      "description": "Returns the current system time as a Unix timestamp, which is used as the 'updated_at' marker for database operations.",
       "params": {},
       "returns": "the current Unix timestamp (i64)",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "reads system time",
       "calls": [],
       "docstring_drift": ""
     },
@@ -135,12 +135,14 @@
       "name": "block_row",
       "parent": "",
       "signature": "fn block_row(r: &rusqlite::Row) -> rusqlite::Result<Block>",
-      "description": "Maps a row retrieved from the database into a Block struct instance.",
+      "description": "Maps a row returned from the SQLite database into a `Block` struct instance.",
       "params": {
-        "r": "a reference to a rusqlite::Row"
+        "r": "The database row object"
       },
-      "returns": "a Result containing a Block instance or a rusqlite::Error",
-      "raises": [],
+      "returns": "a Result containing the populated Block struct",
+      "raises": [
+        "rusqlite::Error if row retrieval fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -151,11 +153,11 @@
       "name": "Store.default_path",
       "parent": "Store",
       "signature": "pub fn default_path() -> PathBuf",
-      "description": "Determines the appropriate file path for the SQLite database. It checks the CODECLOCK_DB environment variable; if unset, it defaults to a location within the user's local data directory.",
+      "description": "Determines the appropriate file path for the SQLite database. It checks the `CODECLOCK_DB` environment variable; if unset, it defaults to a location within the user's local data directory.",
       "params": {},
-      "returns": "a PathBuf pointing to the default database file",
+      "returns": "a PathBuf pointing to the default database location",
       "raises": [],
-      "side_effects": "reads the CODECLOCK_DB environment variable",
+      "side_effects": "reads environment variables",
       "calls": [],
       "docstring_drift": ""
     },
@@ -165,13 +167,16 @@
       "name": "Store.open",
       "parent": "Store",
       "signature": "pub fn open(path: &Path) -> Result<Self>",
-      "description": "Opens or creates the SQLite database at the specified path. It ensures the necessary parent directories exist before opening the connection and initializes the store.",
+      "description": "Opens or creates the SQLite database at the specified path. It ensures the parent directory exists before opening the connection and initializes the store.",
       "params": {
-        "path": "the path to the SQLite database file"
+        "path": "The path to the SQLite database file"
       },
-      "returns": "a Result containing a new Store instance",
-      "raises": [],
-      "side_effects": "creates directories in the filesystem if they do not exist; opens/creates the SQLite database file",
+      "returns": "a Result containing the initialized Store instance",
+      "raises": [
+        "std::io::Error if directory creation fails",
+        "anyhow::Error if opening the connection fails"
+      ],
+      "side_effects": "creates directories, opens/creates database file",
       "calls": [],
       "docstring_drift": ""
     },
@@ -181,9 +186,9 @@
       "name": "Store.in_memory",
       "parent": "Store",
       "signature": "#[cfg(test)] pub fn in_memory() -> Result<Self>",
-      "description": "Creates a Store instance that uses an in-memory SQLite database, intended for testing purposes.",
+      "description": "Creates a Store instance using an in-memory SQLite database, intended primarily for testing purposes.",
       "params": {},
-      "returns": "a Result containing a Store instance using an in-memory database",
+      "returns": "a Result containing the initialized Store instance",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -195,13 +200,15 @@
       "name": "Store.init",
       "parent": "Store",
       "signature": "fn init(conn: Connection) -> Result<Self>",
-      "description": "Initializes the database connection by performing schema migrations (up to version 3). It sets up tables for blocks, metadata, and sync files, and sets the machine identifier.",
+      "description": "Initializes the Store by setting up the SQLite schema, including creating tables like 'blocks', 'meta', and 'sync_files', and performing necessary version migrations (up to version 3).",
       "params": {
-        "conn": "the established SQLite connection"
+        "conn": "The established SQLite connection"
       },
-      "returns": "a Result containing a fully initialized Store instance",
-      "raises": [],
-      "side_effects": "modifies the database schema based on its current version",
+      "returns": "a Result containing the initialized Store instance",
+      "raises": [
+        "rusqlite::Error if schema operations fail"
+      ],
+      "side_effects": "modifies database schema, reads system time via clock()",
       "calls": [],
       "docstring_drift": ""
     },
@@ -211,9 +218,9 @@
       "name": "Store.set_session_gap",
       "parent": "Store",
       "signature": "pub fn set_session_gap(&mut self, secs: i64)",
-      "description": "Sets the duration, in seconds, after a block that allows a new block to join the same session. It ensures the gap is not negative.",
+      "description": "Sets the duration (in seconds) after a block that allows a new block to join the same session. It ensures the set value is not negative.",
       "params": {
-        "secs": "the new session gap duration in seconds"
+        "secs": "The new session gap duration in seconds"
       },
       "returns": "",
       "raises": [],
@@ -227,9 +234,9 @@
       "name": "Store.set_machine",
       "parent": "Store",
       "signature": "pub fn set_machine(&mut self, machine: &str)",
-      "description": "Sets the unique identifier for the machine that is currently operating the store.",
+      "description": "Sets the unique identifier for the machine currently operating the store, which is used to tag blocks.",
       "params": {
-        "machine": "the machine identifier string"
+        "machine": "The unique identifier string for the current machine"
       },
       "returns": "",
       "raises": [],
@@ -243,13 +250,15 @@
       "name": "Store.totals",
       "parent": "Store",
       "signature": "pub fn totals(&self, from: i64, to: i64) -> Result<Vec<(String, i64)>>",
-      "description": "Calculates the total time spent per project within a specified time window [from, to). The results are ordered by total time descending.",
+      "description": "Calculates the total time spent per project within a specified time window [from, to). It clips blocks to this window and returns the results ordered by total time descending.",
       "params": {
-        "from": "the start timestamp of the window",
-        "to": "the end timestamp of the window"
+        "from": "The start timestamp of the time window",
+        "to": "The end timestamp of the time window"
       },
       "returns": "a Result containing a vector of (project name, total seconds) tuples",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -260,12 +269,14 @@
       "name": "Store.project_total",
       "parent": "Store",
       "signature": "pub fn project_total(&self, project: &str) -> Result<i64>",
-      "description": "Calculates the total accumulated time spent for a specific project across all recorded blocks, regardless of time window.",
+      "description": "Calculates the total time spent for a specific project across all recorded blocks, ignoring deleted blocks.",
       "params": {
-        "project": "the name of the project to calculate the total for"
+        "project": "The name of the project to calculate the total for"
       },
       "returns": "a Result containing the total time in seconds (i64)",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -276,13 +287,14 @@
       "name": "Store.blocks",
       "parent": "Store",
       "signature": "pub fn blocks(&self, from: i64, to: i64) -> Result<Vec<Block>>",
-      "description": "Retrieves all blocks that overlap the specified time window [from, to). The results are ordered by start time.",
+      "description": "Retrieves all blocks that overlap with the given time window [from, to). The results are ordered by start time and are not clipped to the window boundaries.",
       "params": {
-        "from": "the start timestamp of the window",
-        "to": "the end timestamp of the window"
+        "from": "The start timestamp of the time window"
       },
-      "returns": "a Result containing a vector of Block structs that overlap the window",
-      "raises": [],
+      "returns": "a Result containing a vector of overlapping Block structs",
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -296,7 +308,9 @@
       "description": "Retrieves the total time spent for every project recorded in the database by calling totals with maximum possible time bounds.",
       "params": {},
       "returns": "a Result containing a vector of (project name, total seconds) tuples",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -309,8 +323,10 @@
       "signature": "pub fn first_start(&self) -> Result<Option<i64>>",
       "description": "Returns the Unix timestamp of the start of the oldest recorded block that has not been deleted.",
       "params": {},
-      "returns": "a Result containing an Option<i64> representing the oldest start time",
-      "raises": [],
+      "returns": "a Result containing an Option<i64> representing the earliest start time",
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -321,14 +337,16 @@
       "name": "Store.overlaps",
       "parent": "Store",
       "signature": "pub fn overlaps(&self, id: i64, start: i64, end: i64) -> Result<bool>",
-      "description": "Checks if a given time range [start, end) overlaps with any other block belonging to the same project as the block identified by id.",
+      "description": "Checks if a given time range [start, end) overlaps with any other block belonging to the same project as the block identified by `id`. Blocks from different projects can overlap without triggering this check.",
       "params": {
-        "id": "the ID of the reference block",
-        "start": "the start time of the range to check",
-        "end": "the end time of the range to check"
+        "id": "The ID of the reference block",
+        "start": "The start time of the range to check",
+        "end": "The end time of the range to check"
       },
-      "returns": "a Result containing true if an overlapping block exists, false otherwise",
-      "raises": [],
+      "returns": "a Result containing true if an overlap exists, false otherwise",
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -339,16 +357,18 @@
       "name": "Store.update_block",
       "parent": "Store",
       "signature": "pub fn update_block(&self, id: i64, project: &str, start: i64, end: i64) -> Result<bool>",
-      "description": "Updates a block's project, start, and end times. If the project changes, the block's session is updated to its own UUID; otherwise, it retains the existing session.",
+      "description": "Updates the project, start, and end times of an existing block identified by `id`. If the project changes, the block's session is updated to its own UUID; otherwise, it retains the existing session.",
       "params": {
-        "id": "the ID of the block to update",
-        "project": "the new project name",
-        "start": "the new start time",
-        "end": "the new end time"
+        "id": "The ID of the block to update",
+        "project": "The new project name for the block",
+        "start": "The new start time for the block",
+        "end": "The new end time for the block"
       },
-      "returns": "a Result containing true if exactly one block was updated, false otherwise",
-      "raises": [],
-      "side_effects": "mutates the block's project, start, end, and session in the database",
+      "returns": "a Result containing true if the block was found and updated, false otherwise",
+      "raises": [
+        "rusqlite::Error if update fails"
+      ],
+      "side_effects": "mutates the database record for the specified block",
       "calls": [],
       "docstring_drift": ""
     },
@@ -358,13 +378,15 @@
       "name": "Store.delete_block",
       "parent": "Store",
       "signature": "pub fn delete_block(&self, id: i64) -> Result<bool>",
-      "description": "Marks a block as deleted (soft delete) in the database, ensuring the deletion propagates for synchronization purposes.",
+      "description": "Marks a block as deleted (soft delete) in the database. This deletion is intended to synchronize across machines.",
       "params": {
-        "id": "the ID of the block to delete"
+        "id": "The ID of the block to mark as deleted"
       },
-      "returns": "a Result containing true if exactly one block was marked as deleted, false otherwise",
-      "raises": [],
-      "side_effects": "mutates the block's deleted status in the database",
+      "returns": "a Result containing true if the block was found and marked, false otherwise",
+      "raises": [
+        "rusqlite::Error if update fails"
+      ],
+      "side_effects": "mutates the database record by setting the 'deleted' flag",
       "calls": [],
       "docstring_drift": ""
     },
@@ -374,15 +396,17 @@
       "name": "Store.rename_project",
       "parent": "Store",
       "signature": "pub fn rename_project(&self, from: &str, to: &str, machine: &str) -> Result<usize>",
-      "description": "Renames all blocks associated with a specific project name on the current machine. This is used when a repository is cloned or renamed.",
+      "description": "Renames all blocks belonging to a specific project name (`from`) to a new name (`to`) only for blocks recorded by a specific machine. It returns the count of blocks renamed.",
       "params": {
-        "from": "the old project name",
-        "to": "the new project name",
-        "machine": "the machine identifier to scope the rename operation"
+        "from": "The original project name",
+        "to": "The new project name",
+        "machine": "The machine identifier to scope the rename operation to"
       },
-      "returns": "a Result containing the count of blocks that were renamed",
-      "raises": [],
-      "side_effects": "mutates the project name of matching blocks in the database",
+      "returns": "a Result containing the number of blocks that were renamed",
+      "raises": [
+        "rusqlite::Error if update fails"
+      ],
+      "side_effects": "mutates the database records for matching blocks",
       "calls": [],
       "docstring_drift": ""
     },
@@ -392,10 +416,12 @@
       "name": "Store.machines",
       "parent": "Store",
       "signature": "pub fn machines(&self) -> Result<Vec<String>>",
-      "description": "Lists all unique machines that have recorded blocks in the database, ordered by the total time they have contributed.",
+      "description": "Lists all unique machines that have recorded blocks in the database. The results are ordered by the total time spent by each machine, descending.",
       "params": {},
       "returns": "a Result containing a vector of machine identifiers",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -406,10 +432,12 @@
       "name": "Store.unsynced",
       "parent": "Store",
       "signature": "pub fn unsynced(&self) -> Result<Vec<Event>>",
-      "description": "Retrieves all local changes (Events) that have not yet been marked as synchronized. It constructs either a Put or Delete Event based on the block's status.",
+      "description": "Retrieves all local changes (`Event`s) that have not yet been marked as synchronized. It constructs either a Put or Delete event based on the block's 'deleted' status.",
       "params": {},
       "returns": "a Result containing a vector of unsynchronized Event structs",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -420,14 +448,16 @@
       "name": "Store.mark_synced",
       "parent": "Store",
       "signature": "pub fn mark_synced(&self, uuid: &str, at: i64) -> Result<()>",
-      "description": "Marks a specific block change as synchronized by updating the 'synced' flag in the database, provided the provided timestamp matches the block's current 'updated_at'.",
+      "description": "Marks a specific block change as synchronized in the database, but only if the block's current 'updated_at' timestamp matches the provided timestamp `at` to prevent marking stale changes.",
       "params": {
-        "uuid": "the UUID of the block change",
-        "at": "the timestamp at which the change occurred"
+        "uuid": "The UUID of the block change",
+        "at": "The timestamp associated with the change"
       },
-      "returns": "a Result indicating success",
-      "raises": [],
-      "side_effects": "mutates the 'synced' status of a block in the database",
+      "returns": "a Result indicating success or failure",
+      "raises": [
+        "rusqlite::Error if update fails"
+      ],
+      "side_effects": "mutates the database record by setting 'synced' to 1",
       "calls": [],
       "docstring_drift": ""
     },
@@ -437,13 +467,15 @@
       "name": "Store.apply",
       "parent": "Store",
       "signature": "pub fn apply(&self, e: &Event) -> Result<bool>",
-      "description": "Applies an incoming synchronization event (Event) to the local database. It implements a 'newest change wins' conflict resolution rule based on the event's timestamp.",
+      "description": "Applies an incoming synchronization Event (`e`) to the local database. It implements a 'last write wins' conflict resolution strategy by comparing timestamps; if the local record is newer or equal, no change is applied.",
       "params": {
-        "e": "the incoming synchronization Event"
+        "e": "The incoming synchronization Event"
       },
-      "returns": "a Result containing true if the event caused any change, false otherwise",
-      "raises": [],
-      "side_effects": "mutates the database by inserting or updating blocks based on the event type",
+      "returns": "a Result containing true if the event caused a change, false otherwise",
+      "raises": [
+        "rusqlite::Error if database operation fails"
+      ],
+      "side_effects": "mutates the database based on the event type (Put or Delete)",
       "calls": [],
       "docstring_drift": ""
     },
@@ -453,12 +485,14 @@
       "name": "Store.meta",
       "parent": "Store",
       "signature": "pub fn meta(&self, key: &str) -> Result<Option<String>>",
-      "description": "Retrieves a specific key-value pair stored in the database's metadata table.",
+      "description": "Retrieves a specific key-value pair from the database's metadata table.",
       "params": {
-        "key": "the metadata key to look up"
+        "key": "The metadata key to look up"
       },
       "returns": "a Result containing an Option<String> of the stored value",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -469,14 +503,16 @@
       "name": "Store.set_meta",
       "parent": "Store",
       "signature": "pub fn set_meta(&self, key: &str, value: &str) -> Result<()>",
-      "description": "Inserts or updates a key-value pair in the metadata table. If the key already exists, its value is overwritten.",
+      "description": "Inserts or updates a key-value pair in the database's metadata table. If the key already exists, its value is overwritten.",
       "params": {
-        "key": "the metadata key",
-        "value": "the value associated with the key"
+        "key": "The metadata key",
+        "value": "The value associated with the key"
       },
-      "returns": "a Result indicating success",
-      "raises": [],
-      "side_effects": "mutates the metadata table in the database",
+      "returns": "a Result indicating success or failure",
+      "raises": [
+        "rusqlite::Error if insertion/update fails"
+      ],
+      "side_effects": "mutates the database metadata",
       "calls": [],
       "docstring_drift": ""
     },
@@ -486,12 +522,14 @@
       "name": "Store.file_offset",
       "parent": "Store",
       "signature": "pub fn file_offset(&self, path: &str) -> Result<u64>",
-      "description": "Retrieves the last recorded read offset for a specific synchronization file path from the sync_files table, defaulting to 0 if not found.",
+      "description": "Retrieves the last known read offset for a specific sync file path from the 'sync_files' table, defaulting to 0 if no record exists.",
       "params": {
-        "path": "the path of the sync file"
+        "path": "The path of the sync file"
       },
       "returns": "a Result containing the last recorded offset (u64)",
-      "raises": [],
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
@@ -504,64 +542,70 @@
       "signature": "pub fn set_file_offset(&self, path: &str, offset: u64) -> Result<()>",
       "description": "Records the current read offset for a specific sync file path in the database.",
       "params": {
-        "path": "the path of the sync file",
-        "offset": "the new read offset"
+        "path": "The path of the sync file"
       },
-      "returns": "a Result indicating success",
-      "raises": [],
-      "side_effects": "mutates the sync_files table in the database",
+      "returns": "a Result indicating success or failure",
+      "raises": [
+        "rusqlite::Error if insertion/update fails"
+      ],
+      "side_effects": "mutates the database 'sync_files' table",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/store.rs#Store.open_block",
+      "id": "src/store.rs#Sink.open_block",
       "label": "Method",
-      "name": "Store.open_block",
-      "parent": "Store",
+      "name": "Sink.open_block",
+      "parent": "Sink",
       "signature": "fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64>",
-      "description": "Starts a new work block. It first checks if a resumable block exists for the same project/editor within the session gap. If found, it continues that session; otherwise, it starts a new one.",
+      "description": "Starts a new work block. It checks for a preceding block in the same project/editor within the session gap; if found, it continues that session; otherwise, it starts a new session.",
       "params": {
-        "project": "the project name",
-        "editor": "the editor name",
-        "start": "the start time of the new block"
+        "project": "The project name for the new block",
+        "editor": "The editor used for the new block",
+        "start": "The start timestamp of the block"
       },
-      "returns": "a Result containing the ID of the newly created or resumed block",
-      "raises": [],
-      "side_effects": "inserts a new record into the blocks table, potentially updates an existing block's session",
+      "returns": "a Result containing the ID of the newly created block",
+      "raises": [
+        "rusqlite::Error if database operation fails"
+      ],
+      "side_effects": "inserts a new record into the blocks table",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/store.rs#Store.set_end",
+      "id": "src/store.rs#Sink.set_end",
       "label": "Method",
-      "name": "Store.set_end",
-      "parent": "Store",
+      "name": "Sink.set_end",
+      "parent": "Sink",
       "signature": "fn set_end(&mut self, id: i64, end: i64) -> Result<()>",
-      "description": "Updates the end time of a specified block ID. It ensures the end time is not earlier than the block's start time and updates the last updated timestamp.",
+      "description": "Updates the end time of an existing block identified by its ID. It ensures the end time is not before the block's start time.",
       "params": {
-        "id": "the ID of the block to modify",
-        "end": "the new end time"
+        "id": "The ID of the block to modify",
+        "end": "The new end timestamp for the block"
       },
-      "returns": "a Result indicating success",
-      "raises": [],
-      "side_effects": "mutates the block's end time and updated_at in the database",
+      "returns": "a Result indicating success or failure",
+      "raises": [
+        "rusqlite::Error if update fails"
+      ],
+      "side_effects": "mutates the database record for the specified block",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/store.rs#Store.resumable",
+      "id": "src/store.rs#Sink.resumable",
       "label": "Method",
-      "name": "Store.resumable",
-      "parent": "Store",
+      "name": "Sink.resumable",
+      "parent": "Sink",
       "signature": "fn resumable(&mut self, project: &str, editor: &str, since: i64) -> Result<Option<i64>>",
-      "description": "Checks if there is a previously recorded block for the given project and editor that ended at or after the 'since' timestamp, allowing the current block to resume that session.",
+      "description": "Checks if there is a previously recorded block for the given project and editor that ended at or after the specified timestamp `since`. If found, it returns the ID of that block.",
       "params": {
-        "project": "the project name to check",
-        "editor": "the editor name to check",
-        "since": "the minimum end time to consider for resumption"
+        "project": "The project name to check for continuity",
+        "editor": "The editor to check for continuity"
       },
-      "returns": "a Result containing an Option<i64> which is the ID of the resumable block, or None",
-      "raises": [],
+      "returns": "a Result containing an Option<i64> (the ID of the resumable block, or None)",
+      "raises": [
+        "rusqlite::Error if query fails"
+      ],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""

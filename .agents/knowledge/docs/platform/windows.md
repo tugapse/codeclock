@@ -1,41 +1,43 @@
 ## 1. Overview & Purpose
 | Component | Source File |
 | :--- | :--- |
-| WindowsFocus | [platform/windows.rs](/platform/windows.rs) |
+| Windows Implementation | [platform/windows.rs](/platform/windows.rs) |
 
-This component provides platform-specific implementations for monitoring system state on Windows, focusing on window focus, idle time, and session lock status. It encapsulates the necessary Win32 API calls to interact with the operating system's graphical and session management layers.
+This component provides platform-specific implementations for tracking system activity and managing application lifecycle events on Windows operating systems. Its primary responsibility is to interface directly with the Windows API to determine which window currently has focus, measure user idle time, and check the session lock status. It also handles system-level tasks such as opening URLs and managing background process instances.
 
-This module serves as a core platform abstraction layer for the application. It implements the `FocusSource` trait to report window focus and provides utility functions like `Session` to check for system idle time and lock status. It also contains logic for managing application instances via mutexes and handling background execution setup, fitting into the application's service/utility layer.
+This module serves as the concrete implementation layer for the platform-agnostic tracking logic within the application. It relies on traits defined in the parent module, specifically implementing `FocusSource` for window focus tracking and providing utility functions for session management. It interacts with other components like [tracker.md](/tracker.md) indirectly through its role in determining when tracking should occur.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
 | `wide()` | Function | Converts a string slice into a NUL-terminated UTF-16 vector suitable for Windows API calls. |
-| `WindowsFocus` | Struct | Implements `FocusSource` to determine the currently focused window. |
-| `WindowsFocus::info()` | Method | Retrieves the class name, window title, and process ID for a given window handle (`HWND`). |
-| `WindowsFocus::focused()` | Method | Returns the `WindowInfo` of the foreground window, or `None` if no window has focus. |
-| `process_name()` | Function | Extracts the executable name (without path or extension) from a given Process ID (`pid`). |
-| `Session` | Struct | Provides methods to check system idle time and session lock status. |
+| `WindowsFocus` | Struct | Implements the `FocusSource` trait to provide window focus information. |
+| `WindowsFocus::info()` | Method | Retrieves the class name, title, and process ID for a given window handle (`HWND`). |
+| `WindowsFocus::name()` | Method | Returns the static string identifier for this platform ("windows"). |
+| `WindowsFocus::focused()` | Method | Checks the currently focused window handle and returns its `WindowInfo` if one exists. |
+| `process_name()` | Function | Retrieves the executable name (without path or extension) given a process ID (`pid`). |
+| `Session` | Struct | Manages session-specific metrics like idle time and lock status. |
 | `Session::connect()` | Method | Creates a new `Session` instance. |
-| `Session::idle_secs()` | Method | Calculates the number of seconds since the last keyboard or mouse input. |
-| `Session::locked()` | Method | Checks if the current Windows session is locked. |
-| `open_url()` | Function | Executes the default system action to open a specified URL using the OS shell. |
-| `claim_single_instance()` | Function | Attempts to create a mutex to ensure only one instance of the application runs per session. |
-| `already_running()` | Function | Checks if a mutex exists for the application instance lock without claiming it. |
-| `owns_console()` | Function | Determines if the current process was started with its own console window. |
-| `in_background()` | Function | Checks if the process was launched with the `CODECLOCK_BACKGROUND` environment variable set. |
-| `start_in_background()` | Function | Launches a detached, non-console copy of the application executable. |
-| `install_autostart()` | Function | Writes a registry key to ensure the application starts automatically upon user sign-in. |
+| `Session::idle_method()` | Method | Returns the static string identifier for idle time tracking ("windows"). |
+| `Session::idle_secs()` | Method | Calculates the time in seconds since the last keyboard or mouse input for the current session. |
+| `Session::locked()` | Method | Determines if the current Windows session is locked. |
+| `open_url()` | Function | Executes the default system action to open a specified URL using the shell. |
+| `claim_single_instance()` | Function | Attempts to create a mutex lock to ensure only one instance of the application runs per session. |
+| `already_running()` | Function | Checks if a mutex lock already exists, indicating another instance is running. |
+| `owns_console()` | Function | Checks if the current process was launched with its own console window. |
+| `in_background()` | Function | Checks if the process was started with the `CODECLOCK_BACKGROUND` environment variable set. |
+| `start_in_background()` | Function | Spawns a new, detached instance of the application to run in the background. |
+| `install_autostart()` | Function | Writes a registry entry to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` to launch the application on sign-in. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The `WindowsFocus` implementation relies on `GetForegroundWindow` and `GetWindowThreadProcessId` to identify the active window. The `Session` struct uses `GetLastInputInfo` to calculate idle time by comparing the last input time against the current system tick count. Instance management uses Windows Mutexes (`CreateMutexW`/`OpenMutexW`) to enforce single-instance behavior.
-- **Side Effects:** The code interacts heavily with the operating system: it queries window handles, reads/writes to the Windows Registry (`RegSetKeyValueW`), interacts with the file system indirectly via process path resolution, and executes external processes (`ShellExecuteW`, `Command::spawn`).
-- **Error Handling:** `anyhow::Result` is used throughout. Specific errors include failure to get window thread/process ID, mutex creation failures, and failure during registry key writing, which are caught and reported via `bail!` or `ensure!`.
+- **Core Logic:** The `WindowsFocus` implementation uses `GetForegroundWindow` to identify the active window, then calls `GetClassNameW` and `GetWindowTextW` to extract metadata. The `Session` struct uses `GetLastInputInfo` to calculate idle time relative to the system tick count and `WTSQuerySessionInformationW` to check the session lock state. Instance management relies on creating/opening named mutexes (`CreateMutexW`/`OpenMutexW`).
+- **Side Effects:** The code interacts heavily with the operating system: it calls Windows API functions to query process/window information, modifies the Windows Registry via `RegSetKeyValueW` in `install_autostart`, and executes external processes via `ShellExecuteW` and `Command::spawn` in `open_url` and `start_in_background`.
+- **Error Handling:** `anyhow::Result` is used throughout. Specific errors are handled by checking return codes from Win32 functions (e.g., `GetLastError` for mutex creation, checking return values from `ShellExecuteW`). `bail!` is used to propagate critical failures.
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
-- `CODECLOCK_BACKGROUND` — A string flag used to identify processes launched specifically for background operation, allowing the application to distinguish between foreground and background runs.
+- `CODECLOCK_BACKGROUND` — A flag used to identify if the running process is the background instance started by `start_in_background`.
 
 **Module Dependencies:**
 - **Standard/External:** `anyhow`, `windows_sys`
-- **Internal:** [platform/windows.md](/platform/windows.md) (Self-reference)
+- **Internal:** [platform/windows.rs](/platform/windows.rs) (Self-reference via `super::FocusSource` and `super::WindowInfo`)

@@ -6,18 +6,18 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the HTTP server interface for the application's history dashboard. It exposes endpoints for viewing block data, project summaries, and real-time status via JSON APIs. It enforces strict security checks, such as host validation and required headers, before processing requests. The server orchestrates data retrieval from the Store and manages shared live state across threads."
+    "semantic_summary": "This component implements the HTTP server for the history dashboard, serving both a frontend HTML interface and a comprehensive JSON API. It manages request routing, handles data persistence interactions via the Store, and exposes real-time state through a shared, thread-safe Live structure. Its primary role is acting as the network interface, enforcing security constraints like host validation and required headers for data modification requests."
   },
   "graph_nodes": [
     {
       "id": "/web.rs#Live",
-      "label": "Class",
+      "label": "Struct",
       "name": "Live",
       "signature": "#[derive(Debug, Default, Clone)] pub struct Live { pub project: Option<String>, pub block: Option<i64> }"
     },
     {
       "id": "/web.rs#SharedLive",
-      "label": "Type",
+      "label": "Type Alias",
       "name": "SharedLive",
       "signature": "pub type SharedLive = Arc<Mutex<Live>>"
     },
@@ -41,19 +41,19 @@
     },
     {
       "id": "/web.rs#App",
-      "label": "Class",
+      "label": "Struct",
       "name": "App",
       "signature": "struct App { port: u16, store: Store, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker> }"
     },
     {
       "id": "/web.rs#Reply",
-      "label": "Class",
+      "label": "Struct",
       "name": "Reply",
       "signature": "struct Reply { status: u16, kind: &'static str, body: Vec<u8>, extra: Vec<(&'static str, String)> }"
     },
     {
       "id": "/web.rs#BlockEdit",
-      "label": "Class",
+      "label": "Struct",
       "name": "BlockEdit",
       "signature": "#[derive(Deserialize)] struct BlockEdit { project: String, start: i64, end: i64 }"
     },
@@ -133,26 +133,23 @@
   "graph_edges": [
     {
       "source": "/web.rs",
-      "target": "/src/store.rs",
-      "relation": "imports"
+      "target": "/store.rs",
+      "relation": "depends_on"
     },
     {
       "source": "/web.rs",
-      "target": "/src/sync.rs",
-      "relation": "imports"
+      "target": "/sync.rs",
+      "relation": "depends_on"
     },
     {
       "source": "/web.rs",
-      "target": "/src/project.rs",
-      "relation": "imports"
+      "target": "/project.rs",
+      "relation": "depends_on"
     }
   ],
   "metadata": {
     "environment_variables": [],
     "external_dependencies": [
-      "std::io",
-      "std::path",
-      "std::sync",
       "anyhow",
       "chrono",
       "serde",

@@ -1,31 +1,31 @@
 {
   "component": {
-    "name": "CodeclockTray",
+    "name": "tray",
     "source_path": "/tray.rs",
     "doc_path": "/tray.json",
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component manages the application's system tray icon interface, serving as the primary desktop integration service. It encapsulates application state via TrayState, which tracks project time and status. The CodeclockTray struct implements the necessary tray traits, providing dynamic menu generation and status updates based on the current operational metrics."
+    "semantic_summary": "This component manages the application's presence in the system tray, providing a persistent status indicator across OSes. It encapsulates operational state via TrayState, which tracks current and historical time spent per project. The CodeclockTray structure implements the necessary traits to display status, tooltips, and menus, while utility functions handle opening external URLs and process termination."
   },
   "graph_nodes": [
     {
       "id": "/tray.rs#TrayState",
       "label": "Struct",
       "name": "TrayState",
-      "signature": "pub struct TrayState"
+      "signature": "pub struct TrayState { pub current: Option<String>, pub today: Vec<(String, i64)>, pub current_total: i64 }"
     },
     {
-      "id": "/tray.rs#TrayState::headline",
+      "id": "/tray.rs#headline",
       "label": "Method",
       "name": "headline",
-      "signature": "fn headline(&self) -> String"
+      "signature": "pub fn headline(&self) -> String"
     },
     {
       "id": "/tray.rs#CodeclockTray",
       "label": "Struct",
       "name": "CodeclockTray",
-      "signature": "pub struct CodeclockTray"
+      "signature": "pub struct CodeclockTray { pub state: TrayState, pub dashboard: Option<String> }"
     },
     {
       "id": "/tray.rs#open_url",

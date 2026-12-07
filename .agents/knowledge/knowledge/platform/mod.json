@@ -6,44 +6,32 @@
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module acts as the central dispatcher for platform-specific desktop signals, abstracting OS differences to provide a unified interface for tracking focused windows, idle time, and screen lock events. It defines core structures like WindowInfo and the FocusSource trait to manage real-time environmental state. It delegates concrete implementations to OS-specific submodules (kwin, x11, windows) using conditional compilation, relying on filesystem reads or external library calls for data retrieval."
+    "semantic_summary": "This module serves as the central abstraction layer for capturing desktop-specific signals, such as focused window status and system idle time. It abstracts platform differences by dispatching to specific implementations like KWin, GNOME, X11, or Windows. It provides unified interfaces like `FocusSource` and functions like `detect_focus()` to ensure cross-platform access to critical system state data, relying on conditional compilation for OS-specific logic."
   },
   "graph_nodes": [
     {
       "id": "/platform/mod.rs#WindowInfo",
       "label": "Struct",
       "name": "WindowInfo",
-      "signature": "pub struct WindowInfo"
+      "signature": "struct WindowInfo { class: String, title: String, pid: Option<u32> }"
     },
     {
       "id": "/platform/mod.rs#process_name",
       "label": "Method",
       "name": "process_name",
-      "signature": "#[cfg(unix)] pub fn process_name(&self) -> String"
-    },
-    {
-      "id": "/platform/mod.rs#process_name",
-      "label": "Method",
-      "name": "process_name",
-      "signature": "#[cfg(windows)] pub fn process_name(&self) -> String"
+      "signature": "fn process_name(&self) -> String"
     },
     {
       "id": "/platform/mod.rs#cwd",
       "label": "Method",
       "name": "cwd",
-      "signature": "#[cfg(unix)] pub fn cwd(&self) -> Option<PathBuf>"
-    },
-    {
-      "id": "/platform/mod.rs#cwd",
-      "label": "Method",
-      "name": "cwd",
-      "signature": "#[cfg(windows)] pub fn cwd(&self) -> Option<PathBuf>"
+      "signature": "fn cwd(&self) -> Option<PathBuf>"
     },
     {
       "id": "/platform/mod.rs#FocusSource",
       "label": "Trait",
       "name": "FocusSource",
-      "signature": "pub trait FocusSource"
+      "signature": "trait FocusSource { fn name(&self) -> &'static str; fn focused(&mut self) -> Result<Option<WindowInfo>>; }"
     },
     {
       "id": "/platform/mod.rs#name",
@@ -61,31 +49,24 @@
       "id": "/platform/mod.rs#detect_focus",
       "label": "Function",
       "name": "detect_focus",
-      "signature": "#[cfg(unix)] pub fn detect_focus() -> Option<Box<dyn FocusSource>>"
-    },
-    {
-      "id": "/platform/mod.rs#detect_focus",
-      "label": "Function",
-      "name": "detect_focus",
-      "signature": "#[cfg(windows)] pub fn detect_focus() -> Option<Box<dyn FocusSource>>"
+      "signature": "fn detect_focus() -> Option<Box<dyn FocusSource>>"
     },
     {
       "id": "/platform/mod.rs#window_info",
       "label": "Function",
       "name": "window_info",
-      "signature": "#[cfg(unix)] pub fn window_info(id: u64) -> Result<WindowInfo>"
-    },
-    {
-      "id": "/platform/mod.rs#window_info",
-      "label": "Function",
-      "name": "window_info",
-      "signature": "#[cfg(windows)] pub fn window_info(id: u64) -> Result<WindowInfo>"
+      "signature": "fn window_info(id: u64) -> Result<WindowInfo>"
     }
   ],
   "graph_edges": [
     {
       "source": "/platform/mod.rs",
       "target": "/platform/kwin.md",
+      "relation": "imports"
+    },
+    {
+      "source": "/platform/mod.rs",
+      "target": "/platform/gnome.md",
       "relation": "imports"
     },
     {

@@ -3,77 +3,71 @@
     "name": "Session",
     "source_path": "/platform/session.rs",
     "doc_path": "/platform/session.json",
-    "type": "class"
+    "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides a unified abstraction layer for determining the idle time and lock status of a user's graphical session by querying various system D-Bus services. It implements a prioritized fallback mechanism, checking Mutter, ScreenSaver, Wayland, and Logind sequentially to ensure robust reporting. It manages connections to both the session and system D-Bus buses to abstract complex IPC interactions."
+    "semantic_summary": "This component, Session, acts as a unified service layer for monitoring user session state, specifically idle time and lock status, across diverse desktop environments. It implements a prioritized fallback mechanism, querying D-Bus services like Mutter, ScreenSaver, Wayland, and logind sequentially to determine the most accurate idle time. It encapsulates connections to both session and system D-Bus buses to provide a consistent view of system activity."
   },
   "graph_nodes": [
     {
       "id": "/platform/session.rs#Session",
       "label": "Class",
       "name": "Session",
-      "signature": "pub struct Session"
+      "signature": ""
     },
     {
-      "id": "/platform/session.rs#Session::connect",
+      "id": "/platform/session.rs#connect",
       "label": "Function",
       "name": "connect",
       "signature": "pub fn connect() -> Result<Self>"
     },
     {
-      "id": "/platform/session.rs#Session::idle_method",
-      "label": "Method",
+      "id": "/platform/session.rs#idle_method",
+      "label": "Function",
       "name": "idle_method",
       "signature": "pub fn idle_method(&self) -> &'static str"
     },
     {
-      "id": "/platform/session.rs#Session::idle_secs",
-      "label": "Method",
+      "id": "/platform/session.rs#idle_secs",
+      "label": "Function",
       "name": "idle_secs",
       "signature": "pub fn idle_secs(&mut self) -> Option<u64>"
     },
     {
-      "id": "/platform/session.rs#Session::locked",
-      "label": "Method",
+      "id": "/platform/session.rs#locked",
+      "label": "Function",
       "name": "locked",
       "signature": "pub fn locked(&self) -> bool"
     },
     {
-      "id": "/platform/session.rs#Session::mutter_idle",
-      "label": "Method",
+      "id": "/platform/session.rs#mutter_idle",
+      "label": "Function",
       "name": "mutter_idle",
       "signature": "fn mutter_idle(&self) -> Result<u64>"
     },
     {
-      "id": "/platform/session.rs#Session::screensaver_idle",
-      "label": "Method",
+      "id": "/platform/session.rs#screensaver_idle",
+      "label": "Function",
       "name": "screensaver_idle",
       "signature": "fn screensaver_idle(&self) -> Result<u64>"
     },
     {
-      "id": "/platform/session.rs#Session::logind_idle",
-      "label": "Method",
+      "id": "/platform/session.rs#logind_idle",
+      "label": "Function",
       "name": "logind_idle",
       "signature": "fn logind_idle(&self) -> Result<u64>"
     },
     {
       "id": "/platform/session.rs#session_proxy",
-      "label": "Method",
+      "label": "Function",
       "name": "session_proxy",
       "signature": "fn session_proxy(&self) -> Result<Proxy<'_>>"
-    },
-    {
-      "id": "/platform/session.rs#IdleMethod",
-      "label": "Type",
-      "name": "IdleMethod",
-      "signature": "enum IdleMethod"
     }
   ],
   "graph_edges": [
     {
       "source": "/platform/session.rs",
-      "target": "/platform/session.json",
+      "target": "/platform/wayland_idle.rs",
       "relation": "imports"
     }
   ],

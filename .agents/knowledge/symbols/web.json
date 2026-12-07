@@ -2,40 +2,12 @@
   "source_path": "/web.rs",
   "symbols": [
     {
-      "id": "/src/web.rs#PAGE",
-      "label": "Constant",
-      "name": "PAGE",
-      "parent": "",
-      "signature": "const PAGE: &str = include_str!(\"web/index.html\");",
-      "description": "A static string slice containing the HTML content for the dashboard page, loaded from the 'web/index.html' file.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/web.rs#MAX_BODY",
-      "label": "Constant",
-      "name": "MAX_BODY",
-      "parent": "",
-      "signature": "const MAX_BODY: u64 = 16 * 1024;",
-      "description": "Defines the maximum allowed size (in bytes) for the request body.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
       "id": "/src/web.rs#Live",
       "label": "Struct",
       "name": "Live",
       "parent": "",
-      "signature": "#[derive(Debug, Default, Clone)] pub struct Live {",
-      "description": "Holds the current operational state of the daemon, tracking the active project name and the currently counted block ID.",
+      "signature": "#[derive(Debug, Default, Clone)] pub struct Live { pub project: Option<String>, pub block: Option<i64>, }",
+      "description": "Holds the current counting state, specifically the active project name and the current block ID, which is shared across server threads.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -49,7 +21,7 @@
       "name": "SharedLive",
       "parent": "",
       "signature": "pub type SharedLive = Arc<Mutex<Live>>;",
-      "description": "A thread-safe, shared reference to the Live state, allowing multiple threads to safely access and modify the current daemon state.",
+      "description": "Provides thread-safe, shared access to the Live state across multiple server threads using an Arc and Mutex wrapper.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -62,12 +34,12 @@
       "label": "Function",
       "name": "url",
       "parent": "",
-      "signature": "pub fn url(port: u16) -> String {",
-      "description": "Constructs the full URL string for the dashboard server, fixing the host to 127.0.0.1.",
+      "signature": "pub fn url(port: u16) -> String",
+      "description": "Constructs the full URL string for the dashboard, hardcoding the host to 127.0.0.1.",
       "params": {
-        "port": "The port number the server is running on."
+        "port": "The port number the server is running on"
       },
-      "returns": "The complete URL string.",
+      "returns": "The complete URL string",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -78,23 +50,23 @@
       "label": "Function",
       "name": "spawn",
       "parent": "",
-      "signature": "pub fn spawn(port: u16, db: PathBuf, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>) -> Result<()> {",
-      "description": "Starts the HTTP server in a background thread, allowing the main process to continue running while the dashboard serves requests.",
+      "signature": "pub fn spawn(port: u16, db: PathBuf, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>) -> Result<()>",
+      "description": "Starts the HTTP server in a background thread, allowing the main thread to continue execution. It initializes the store and spawns a dedicated thread to handle incoming requests.",
       "params": {
-        "port": "The port number to listen on.",
-        "db": "The path to the database file.",
-        "roots": "A vector of root paths for project scanning.",
-        "live": "The shared, thread-safe state object.",
-        "sync": "An optional synchronization worker instance."
+        "port": "The port number for the server",
+        "db": "The path to the database file",
+        "roots": "A vector of root paths for project scanning",
+        "live": "The shared, thread-safe state of the current counting session",
+        "sync": "An optional worker responsible for synchronization"
       },
-      "returns": "A Result indicating success or failure during server startup.",
+      "returns": "A Result indicating success or failure of server startup",
       "raises": [
-        "anyhow::Error when binding to the specified port fails",
-        "anyhow::Error when opening the store fails"
+        "anyhow::Error if the port is already in use",
+        "anyhow::Error if Store::open fails"
       ],
-      "side_effects": "Starts a new background thread to handle incoming HTTP requests and initializes the Store.",
+      "side_effects": "Starts a new OS thread to listen for HTTP requests and opens the database file.",
       "calls": [
-        "Store::open"
+        "Store.open"
       ],
       "docstring_drift": ""
     },
@@ -103,21 +75,22 @@
       "label": "Function",
       "name": "serve",
       "parent": "",
-      "signature": "pub fn serve(port: u16, db: PathBuf, roots: Vec<PathBuf>, sync: Option<sync::Worker>) -> Result<()> {",
-      "description": "Runs the HTTP server in the foreground, blocking the current thread until the server is stopped.",
+      "signature": "pub fn serve(port: u16, db: PathBuf, roots: Vec<PathBuf>, sync: Option<sync::Worker>) -> Result<()>",
+      "description": "Runs the HTTP server in the foreground, blocking the current thread until the server is stopped. It initializes the store and uses a default SharedLive state.",
       "params": {
-        "port": "The port number to listen on.",
-        "db": "The path to the database file.",
-        "roots": "A vector of root paths for project scanning.",
-        "sync": "An optional synchronization worker instance."
+        "port": "The port number for the server",
+        "db": "The path to the database file",
+        "roots": "A vector of root paths for project scanning",
+        "sync": "An optional worker responsible for synchronization"
       },
-      "returns": "A Result indicating success or failure during server operation.",
+      "returns": "A Result indicating success or failure of server execution",
       "raises": [
-        "anyhow::Error when binding to the specified port fails"
+        "anyhow::Error if the port is already in use",
+        "anyhow::Error if Store::open fails"
       ],
-      "side_effects": "Runs the main server loop, blocking execution.",
+      "side_effects": "Runs the HTTP server in the current thread and opens the database file.",
       "calls": [
-        "Store::open"
+        "Store.open"
       ],
       "docstring_drift": ""
     },
@@ -126,8 +99,8 @@
       "label": "Struct",
       "name": "App",
       "parent": "",
-      "signature": "struct App {",
-      "description": "Manages the application state and handles the routing of incoming HTTP requests to the appropriate handler logic.",
+      "signature": "struct App { port: u16, store: Store, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>}",
+      "description": "Represents the application state for the HTTP server, holding configuration like port, database access, and shared live state.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -140,8 +113,8 @@
       "label": "Struct",
       "name": "Reply",
       "parent": "",
-      "signature": "struct Reply {",
-      "description": "Represents a complete HTTP response, encapsulating the status code, content type, body data, and any custom headers.",
+      "signature": "struct Reply { status: u16, kind: &'static str, body: Vec<u8>, extra: Vec<(&'static str, String)>}",
+      "description": "A structure used to encapsulate a complete HTTP response, including status code, content type, body payload, and custom headers.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -154,13 +127,13 @@
       "label": "Method",
       "name": "Reply.json",
       "parent": "Reply",
-      "signature": "fn json(status: u16, v: Value) -> Self {",
-      "description": "Creates a Reply instance configured to return JSON content type with the specified status code and payload.",
+      "signature": "fn json(status: u16, v: Value) -> Self",
+      "description": "Creates a Reply instance configured to return JSON data with the specified HTTP status code.",
       "params": {
-        "status": "The HTTP status code to return.",
-        "v": "The JSON payload (serde_json::Value)."
+        "status": "The HTTP status code",
+        "v": "The JSON value to be returned"
       },
-      "returns": "A Reply struct configured for JSON response.",
+      "returns": "A Reply struct containing the JSON response",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -171,13 +144,13 @@
       "label": "Method",
       "name": "Reply.error",
       "parent": "Reply",
-      "signature": "fn error(status: u16, msg: &str) -> Self {",
-      "description": "Creates a Reply instance configured to return a standardized JSON error message with the specified status code.",
+      "signature": "fn error(status: u16, msg: &str) -> Self",
+      "description": "Creates a Reply instance configured to return a standardized JSON error object with the specified HTTP status code and message.",
       "params": {
-        "status": "The HTTP status code to return.",
-        "msg": "The error message string."
+        "status": "The HTTP status code",
+        "msg": "The error message"
       },
-      "returns": "A Reply struct configured for error response.",
+      "returns": "A Reply struct containing the error response",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -188,7 +161,7 @@
       "label": "Struct",
       "name": "BlockEdit",
       "parent": "",
-      "signature": "#[derive(Deserialize)] struct BlockEdit {",
+      "signature": "#[derive(Deserialize)] struct BlockEdit { project: String, start: i64, end: i64 }",
       "description": "A data structure used to deserialize incoming JSON payloads for editing or updating a block record.",
       "params": {},
       "returns": "",
@@ -202,14 +175,14 @@
       "label": "Method",
       "name": "App.handle",
       "parent": "App",
-      "signature": "fn handle(&self, mut req: Request) {",
-      "description": "Processes an incoming HTTP request by first routing it to the appropriate handler, then constructing and sending the final response.",
+      "signature": "fn handle(&self, mut req: Request)",
+      "description": "Processes an incoming HTTP request by first routing it to the appropriate handler. If routing fails, it logs the error and returns a generic 500 internal error response.",
       "params": {
-        "req": "The incoming HTTP Request object."
+        "req": "The incoming HTTP Request object"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "Sends the resulting HTTP response back to the client via req.respond().",
+      "side_effects": "Sends the resulting HTTP response back to the requester via req.respond().",
       "calls": [
         "App.route"
       ],
@@ -220,13 +193,13 @@
       "label": "Method",
       "name": "App.header",
       "parent": "App",
-      "signature": "fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str> {",
+      "signature": "fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str>",
       "description": "Extracts the value of a specific header field from the incoming HTTP request, ignoring case during comparison.",
       "params": {
-        "req": "The incoming HTTP Request.",
-        "name": "The name of the header to retrieve."
+        "req": "The incoming HTTP Request",
+        "name": "The name of the header to retrieve"
       },
-      "returns": "An optional string slice containing the header value.",
+      "returns": "An optional string slice containing the header value",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -237,12 +210,12 @@
       "label": "Method",
       "name": "App.allowed_host",
       "parent": "App",
-      "signature": "fn allowed_host(&self, value: &str) -> bool {",
-      "description": "Checks if the provided host string matches either '127.0.0.1:<port>' or 'localhost:<port>' for the current server instance.",
+      "signature": "fn allowed_host(&self, value: &str) -> bool",
+      "description": "Checks if the provided host value matches either '127.0.0.1:<port>' or 'localhost:<port>' for the current server instance.",
       "params": {
-        "value": "The host string received from the request header."
+        "value": "The host string received from the request"
       },
-      "returns": "True if the host is allowed, false otherwise.",
+      "returns": "True if the host is allowed, false otherwise",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -253,18 +226,28 @@
       "label": "Method",
       "name": "App.route",
       "parent": "App",
-      "signature": "fn route(&self, req: &mut Request) -> Result<Reply> {",
-      "description": "Routes the request based on its method and path, performing initial security checks (Host validation, Origin/X-Codeclock checks for write operations) before dispatching to specific handlers.",
+      "signature": "fn route(&self, req: &mut Request) -> Result<Reply>",
+      "description": "Routes the incoming request based on its method and path. It first validates the 'Host' header for security. For modification requests (POST/PATCH/DELETE), it enforces checks for the 'X-Codeclock' header and 'Origin' header. It handles specific API endpoints for serving HTML, fetching live data, querying projects, retrieving blocks, exporting CSV, and syncing.",
       "params": {
-        "req": "A mutable reference to the incoming HTTP Request."
+        "req": "The mutable incoming HTTP Request"
       },
-      "returns": "A Result containing the appropriate Reply structure or an error.",
+      "returns": "A Result containing the appropriate Reply structure or an error",
       "raises": [
-        "anyhow::Error if URL parsing fails"
+        "anyhow::Error if parsing block ID fails",
+        "anyhow::Error if reading request body fails"
       ],
-      "side_effects": "",
+      "side_effects": "Reads headers and URL from the request; potentially calls Store methods to query or modify data.",
       "calls": [
-        "App.header"
+        "Store.projects",
+        "Projects.scan",
+        "Store.machines",
+        "Store.first_start",
+        "Store.blocks",
+        "Store.delete_block",
+        "Store.overlaps",
+        "Store.update_block",
+        "self.live_json",
+        "self.sync_status"
       ],
       "docstring_drift": ""
     },
@@ -273,20 +256,18 @@
       "label": "Method",
       "name": "App.edit",
       "parent": "App",
-      "signature": "fn edit(&self, id: i64, e: BlockEdit) -> Result<Reply> {",
-      "description": "Attempts to update an existing block record identified by ID with new project, start, and end times, after validating constraints like project name format, time ordering, and overlap.",
+      "signature": "fn edit(&self, id: i64, e: BlockEdit) -> Result<Reply>",
+      "description": "Validates and updates an existing block record identified by ID. It checks constraints on the project name (length, characters), ensures the end time is after the start time, verifies the end time is not in the future, and confirms the new times do not overlap with existing blocks for that project.",
       "params": {
-        "id": "The ID of the block to modify.",
-        "e": "The BlockEdit structure containing new data."
+        "id": "The ID of the block to modify",
+        "e": "The BlockEdit structure containing new project, start, and end times"
       },
-      "returns": "A Result containing the Reply structure upon success or an error Reply.",
-      "raises": [
-        "anyhow::Error if store operations fail"
-      ],
-      "side_effects": "",
+      "returns": "A Result containing the Reply structure upon success or an error reply",
+      "raises": [],
+      "side_effects": "Mutates the database state via Store::update_block if validation passes.",
       "calls": [
-        "Store::overlaps",
-        "Store::update_block"
+        "Store.overlaps",
+        "Store.update_block"
       ],
       "docstring_drift": ""
     },
@@ -295,14 +276,14 @@
       "label": "Method",
       "name": "App.live_json",
       "parent": "App",
-      "signature": "fn live_json(&self) -> Value {",
-      "description": "Generates a JSON Value representing the current live state, including the active project, block ID, and the current sync status.",
+      "signature": "fn live_json(&self) -> Value",
+      "description": "Generates a JSON Value containing the current live counting status, including the active project and block ID, along with the current synchronization status.",
       "params": {},
-      "returns": "A serde_json::Value containing the live state data.",
+      "returns": "A serde_json::Value representing the live state",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "App.sync_status"
+        "self.sync_status"
       ],
       "docstring_drift": ""
     },
@@ -311,10 +292,10 @@
       "label": "Method",
       "name": "App.sync_status",
       "parent": "App",
-      "signature": "fn sync_status(&self) -> Value {",
-      "description": "Retrieves the current synchronization status by calling the sync module's status function, passing the store and repository directory.",
+      "signature": "fn sync_status(&self) -> Value",
+      "description": "Retrieves the synchronization status by calling the sync module's status function, passing the store and the repository directory path.",
       "params": {},
-      "returns": "A serde_json::Value containing the sync status.",
+      "returns": "A serde_json::Value representing the sync status",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -327,12 +308,12 @@
       "label": "Function",
       "name": "window",
       "parent": "",
-      "signature": "fn window(query: &str) -> Option<(i64, i64)> {",
-      "description": "Parses the 'from' and 'to' parameters from a URL query string, returning them as a tuple of i64 if both are present and 'from' is less than 'to'.",
+      "signature": "fn window(query: &str) -> Option<(i64, i64)>",
+      "description": "Parses the 'from' and 'to' parameters from a URL query string. It returns the pair of timestamps if both are present and 'from' is strictly less than 'to', otherwise returns None.",
       "params": {
-        "query": "The raw query string from the URL."
+        "query": "The raw query string from the URL"
       },
-      "returns": "An Option containing the (from, to) tuple, or None if parsing fails or the condition (from < to) is not met.",
+      "returns": "An Option containing a tuple of (from_timestamp, to_timestamp)",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -343,12 +324,12 @@
       "label": "Function",
       "name": "local",
       "parent": "",
-      "signature": "fn local(ts: i64) -> String {",
-      "description": "Converts a Unix timestamp (i64) into a formatted local date and time string (YYYY-MM-DD HH:MM:SS).",
+      "signature": "fn local(ts: i64) -> String",
+      "description": "Converts a Unix timestamp (in seconds) into a formatted local date and time string (YYYY-MM-DD HH:MM:SS).",
       "params": {
-        "ts": "The Unix timestamp."
+        "ts": "The Unix timestamp in seconds"
       },
-      "returns": "A formatted local date/time string, or an empty string if conversion fails.",
+      "returns": "A formatted local date/time string, or an empty string if conversion fails",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -359,12 +340,12 @@
       "label": "Function",
       "name": "day",
       "parent": "",
-      "signature": "fn day(ts: i64) -> String {",
-      "description": "Extracts and returns the date portion (YYYY-MM-DD) from a given Unix timestamp.",
+      "signature": "fn day(ts: i64) -> String",
+      "description": "Extracts and returns the date part (YYYY-MM-DD) from a given Unix timestamp.",
       "params": {
-        "ts": "The Unix timestamp."
+        "ts": "The Unix timestamp in seconds"
       },
-      "returns": "A string containing only the date part, or an empty string if extraction fails.",
+      "returns": "A string containing the date part, or an empty string if extraction fails",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -375,14 +356,14 @@
       "label": "Function",
       "name": "to_csv",
       "parent": "",
-      "signature": "fn to_csv(blocks: &[Block], from: i64, to: i64) -> String {",
-      "description": "Converts a slice of Block records into a CSV formatted string, clipping the start and end times of each block to the specified window boundaries.",
+      "signature": "fn to_csv(blocks: &[Block], from: i64, to: i64) -> String",
+      "description": "Converts a slice of Block records into a CSV formatted string. It clips the start and end times of each block to fit within the specified 'from' and 'to' window.",
       "params": {
-        "blocks": "A slice of Block records to convert.",
-        "from": "The start timestamp of the reporting window.",
-        "to": "The end timestamp of the reporting window."
+        "blocks": "A slice of Block records to convert",
+        "from": "The start timestamp of the window",
+        "to": "The end timestamp of the window"
       },
-      "returns": "A string containing the data in CSV format.",
+      "returns": "A string containing the data in CSV format",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -393,12 +374,12 @@
       "label": "Function",
       "name": "csv_field",
       "parent": "",
-      "signature": "fn csv_field(v: &str) -> String {",
-      "description": "Formats a string field for CSV output, applying quoting rules and escaping internal quotes if the field contains delimiters or special characters.",
+      "signature": "fn csv_field(v: &str) -> String",
+      "description": "Formats a string field for CSV output, ensuring that values starting with special characters are quoted, and that internal quotes are properly escaped by doubling them.",
       "params": {
-        "v": "The string value to format."
+        "v": "The string value to be escaped"
       },
-      "returns": "The properly quoted and escaped string for CSV.",
+      "returns": "The properly escaped CSV field string",
       "raises": [],
       "side_effects": "",
       "calls": [],

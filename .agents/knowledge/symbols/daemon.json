@@ -2,12 +2,12 @@
   "source_path": "/daemon.rs",
   "symbols": [
     {
-      "id": "/src/daemon.rs#Sampler",
+      "id": "src/daemon.rs#Sampler",
       "label": "Class",
       "name": "Sampler",
       "parent": "",
       "signature": "pub struct Sampler {",
-      "description": "Struct that holds the necessary state (configuration, projects, focus source, session) to perform desktop sampling. It manages configuration, known projects, and active system connections.",
+      "description": "Struct that holds configuration and state necessary for sampling the desktop environment. It manages the state required to capture system activity.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/daemon.rs#Sample",
+      "id": "src/daemon.rs#Sample",
       "label": "Struct",
       "name": "Sample",
       "parent": "",
       "signature": "#[derive(Debug, Default)] pub struct Sample {",
-      "description": "Struct that represents a single snapshot of the desktop state, containing window information, editor context, and the resulting Observation.",
+      "description": "Struct that represents a single snapshot of the desktop state, containing window, editor, and project information.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,63 +30,64 @@
       "docstring_drift": ""
     },
     {
-      "id": "/src/daemon.rs#Sampler.new",
-      "label": "Method",
+      "id": "src/daemon.rs#Sampler.new",
+      "label": "Constructor",
       "name": "Sampler.new",
       "parent": "Sampler",
       "signature": "pub fn new(cfg: Config) -> Self",
-      "description": "Constructs a new Sampler instance by scanning configured project roots and attempting to connect to the D-Bus session. It logs a warning if D-Bus connection fails.",
+      "description": "Constructs a new Sampler instance. It scans for existing projects and attempts to connect to the D-Bus session to gather system context.",
       "params": {
-        "cfg": "The configuration object containing operational parameters"
+        "cfg": "The configuration object for the daemon"
       },
       "returns": "A new Sampler instance",
       "raises": [],
-      "side_effects": "Calls Projects::scan to scan project folders; attempts to connect to Session.",
+      "side_effects": "Reads project roots to scan for projects; attempts to connect to D-Bus session.",
       "calls": [
-        "Projects.scan",
-        "Session.connect"
+        "Projects::scan"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/daemon.rs#Sampler.sample",
+      "id": "src/daemon.rs#Sampler.sample",
       "label": "Method",
       "name": "Sampler.sample",
       "parent": "Sampler",
       "signature": "pub fn sample(&mut self) -> Sample",
-      "description": "Executes the sampling logic to capture the current system state. It periodically rescans projects (every 60 seconds) and attempts to refresh the focus source. It aggregates window, editor, and project data into a Sample struct.",
-      "params": {},
-      "returns": "A Sample struct reflecting the current system state",
+      "description": "Executes one cycle of desktop state sampling. It checks if a full project scan is needed (if older than 60 seconds), updates the focus source if necessary, and gathers window, editor, and project information.",
+      "params": {
+        "self": "The Sampler instance"
+      },
+      "returns": "A Sample struct containing the current desktop state",
       "raises": [],
       "side_effects": "Reads system focus and session state; potentially updates internal project list.",
       "calls": [
-        "Projects.scan",
-        "platform::detect_focus",
-        "Session.idle_secs",
-        "Session.locked"
+        "Projects::scan",
+        "platform::detect_focus"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/src/daemon.rs#run",
+      "id": "src/daemon.rs#run",
       "label": "Function",
       "name": "run",
       "parent": "",
       "signature": "pub fn run(cfg: Config) -> Result<()>",
-      "description": "The main entry point for the daemon. It initializes all subsystems (Store, Tracker, Web server, Tray icon), performs initial project renaming, and enters a continuous monitoring loop. It handles graceful shutdown via system signals.",
+      "description": "The main entry point for the daemon. It sets up all subsystems including the store, tracker, web dashboard, and system tray. It then enters a continuous monitoring loop, periodically sampling the desktop, ticking the tracker, and updating the live state.",
       "params": {
-        "cfg": "The application configuration"
+        "cfg": "The configuration object for the daemon"
       },
-      "returns": "A Result indicating success or failure of the daemon run",
+      "returns": "A Result indicating success or failure of the daemon operation",
       "raises": [],
-      "side_effects": "Opens/writes to the store database; starts a network web server; registers a system tray icon; enters an infinite loop.",
+      "side_effects": "Opens/writes to the database via Store; spawns network server via web::spawn; registers system tray via CodeclockTray::spawn; interacts with OS via platform::windows::claim_single_instance.",
       "calls": [
         "Store::open",
         "Tracker::new",
+        "Sampler::new",
+        "Projects::renamed",
+        "store.rename_project",
         "sync::Worker::start",
         "web::spawn",
-        "CodeclockTray.spawn",
-        "store.rename_project"
+        "CodeclockTray::spawn"
       ],
       "docstring_drift": ""
     }

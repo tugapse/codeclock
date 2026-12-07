@@ -2,12 +2,12 @@
   "source_path": "/main.rs",
   "symbols": [
     {
-      "id": "/main.rs#Cli",
+      "id": "/src/main.rs#Cli",
       "label": "Struct",
       "name": "Cli",
       "parent": "",
       "signature": "struct Cli {",
-      "description": "Struct that parses command-line arguments for the application, defining the primary entry point for CodeClock.",
+      "description": "Struct that defines the structure for parsing command-line arguments for the codeclock application.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,12 +16,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#SyncAction",
+      "id": "/src/main.rs#SyncAction",
       "label": "Enum",
       "name": "SyncAction",
       "parent": "",
       "signature": "enum SyncAction {",
-      "description": "Enum defining specific actions related to data synchronization, such as initializing a repository or checking the current sync status.",
+      "description": "Enum defining specific actions related to data synchronization, such as initializing a repository or checking the sync status.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -30,12 +30,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#Command",
+      "id": "/src/main.rs#Command",
       "label": "Enum",
       "name": "Command",
       "parent": "",
       "signature": "enum Command {",
-      "description": "Enum defining the primary operational modes of the application, including running the tracker, generating reports, or initiating synchronization.",
+      "description": "Enum defining all available top-level commands that can be executed via the CLI, including Run, Report, Sync, and Status.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -44,27 +44,29 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#main",
+      "id": "/src/main.rs#main",
       "label": "Function",
       "name": "main",
       "parent": "",
       "signature": "fn main() -> Result<()> {",
-      "description": "Parses command-line arguments via Cli, initializes logging, and routes execution flow based on the matched Command. It handles platform-specific startup logic for the 'Run' command.",
+      "description": "Parses CLI arguments, initializes logging, and routes execution flow based on the matched command. It handles platform-specific startup logic for the Run command.",
       "params": {},
       "returns": "anyhow::Result<()>",
       "raises": [
-        "anyhow::Error when argument parsing fails or required configuration is missing"
+        "anyhow::Error when configuration loading fails",
+        "anyhow::Error when attempting to connect to the dashboard port"
       ],
-      "side_effects": "Initializes logging, interacts with filesystem (via Config::load/write_default_if_missing), and potentially starts background processes.",
+      "side_effects": "Initializes logging, reads configuration, interacts with the filesystem, and potentially starts background processes or a web server.",
       "calls": [
         "Cli::parse",
         "init_logging",
         "legacy::migrate",
-        "Config::load",
+        "daemon::run",
         "report_cmd",
         "sync_cmd",
         "status_cmd",
         "window_cmd",
+        "Config::load",
         "Config::write_default_if_missing",
         "web::url",
         "std::net::TcpStream::connect",
@@ -72,26 +74,26 @@
         "sync::repo_dir",
         "sync::is_enabled",
         "sync::Worker::start",
+        "Store::default_path",
         "web::serve"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#report_cmd",
+      "id": "/src/main.rs#report_cmd",
       "label": "Function",
       "name": "report_cmd",
       "parent": "",
       "signature": "fn report_cmd(week: bool, all: bool, offline: bool) -> Result<()> {",
-      "description": "Calculates and prints time totals per project based on the data stored in the store. It optionally attempts to synchronize data before generating the report.",
+      "description": "Calculates and prints time totals per project based on data stored in the store. It conditionally attempts to sync data before generating the report.",
       "params": {
-        "week": "Flag indicating if the report should cover the current week.",
-        "all": "Flag indicating if the report should cover all recorded time."
+        "week": "boolean flag to report time for the current week",
+        "all": "boolean flag to report time for all recorded time",
+        "offline": "boolean flag to skip synchronization attempts"
       },
       "returns": "anyhow::Result<()>",
-      "raises": [
-        "anyhow::Error when opening the store or querying totals"
-      ],
-      "side_effects": "Reads the data store and potentially performs a synchronization run.",
+      "raises": [],
+      "side_effects": "Reads the data store, potentially performs network synchronization, and prints results to stdout/stderr.",
       "calls": [
         "Store::open",
         "sync::repo_dir",
@@ -99,25 +101,24 @@
         "sync::run",
         "report::start_of_week",
         "report::start_of_today",
-        "store.totals"
+        "store.totals",
+        "fmt_dur"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#sync_cmd",
+      "id": "/src/main.rs#sync_cmd",
       "label": "Function",
       "name": "sync_cmd",
       "parent": "",
       "signature": "fn sync_cmd(action: Option<SyncAction>) -> Result<()> {",
-      "description": "Manages synchronization operations. If an action is provided, it executes specific sync tasks like initialization or status check; otherwise, it runs a standard sync operation.",
+      "description": "Handles synchronization operations based on the provided SyncAction. It can initialize a repository, check status, or run a standard sync.",
       "params": {
-        "action": "The specific synchronization action to perform, if any."
+        "action": "Optional SyncAction specifying the type of sync operation to perform"
       },
       "returns": "anyhow::Result<()>",
-      "raises": [
-        "anyhow::Error when loading configuration or opening the store"
-      ],
-      "side_effects": "Interacts with the filesystem to clone repositories and updates the shared data store.",
+      "raises": [],
+      "side_effects": "Interacts with the filesystem to manage the sync repository and performs network synchronization.",
       "calls": [
         "Config::load",
         "sync::repo_dir",
@@ -129,18 +130,16 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#status_cmd",
+      "id": "/src/main.rs#status_cmd",
       "label": "Function",
       "name": "status_cmd",
       "parent": "",
       "signature": "fn status_cmd() -> Result<()> {",
-      "description": "Prints the current operational status of CodeClock by displaying configuration paths, detected projects, and the results of a sampling run.",
+      "description": "Prints the current operational status of codeclock, including configuration path, detected projects, and real-time tracking metrics.",
       "params": {},
       "returns": "anyhow::Result<()>",
-      "raises": [
-        "anyhow::Error when loading configuration"
-      ],
-      "side_effects": "Reads configuration and executes the daemon::Sampler to gather real-time system state.",
+      "raises": [],
+      "side_effects": "Reads configuration and scans the filesystem for project directories.",
       "calls": [
         "Config::load",
         "project::Projects::scan",
@@ -150,35 +149,34 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#window_cmd",
+      "id": "/src/main.rs#window_cmd",
       "label": "Function",
       "name": "window_cmd",
       "parent": "",
       "signature": "fn window_cmd(id: &str) -> Result<()> {",
-      "description": "Retrieves detailed information about a specific window identified by its ID string. It then attempts to determine the associated editor and project for that window.",
+      "description": "Retrieves and displays detailed information about a specific window identified by its ID. It determines the associated editor and project for that window.",
       "params": {
-        "id": "The window identifier string (e.g., '0x1a00003')."
+        "id": "The window identifier string (e.g., '0x1a00003')"
       },
       "returns": "anyhow::Result<()>",
       "raises": [
-        "anyhow::Error if the window ID is malformed or window info cannot be retrieved"
+        "anyhow::Error when window ID parsing fails"
       ],
-      "side_effects": "Reads system window information based on the provided ID.",
+      "side_effects": "Queries the operating system for window information.",
       "calls": [
         "Config::load",
         "project::Projects::scan",
-        "platform::window_info",
-        "editor.detect"
+        "platform::window_info"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#log_path",
+      "id": "/src/main.rs#log_path",
       "label": "Function",
       "name": "log_path",
       "parent": "",
-      "signature": "#[cfg(windows)] fn log_path() -> PathBuf {",
-      "description": "Returns the specific file path where logs should be written when CodeClock is running as a background process on Windows.",
+      "signature": "fn log_path() -> PathBuf {",
+      "description": "Returns the specific file path where the background copy of the application logs should be written on Windows.",
       "params": {},
       "returns": "PathBuf",
       "raises": [],
@@ -189,77 +187,54 @@
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#init_logging",
+      "id": "/src/main.rs#init_logging",
       "label": "Function",
       "name": "init_logging",
       "parent": "",
       "signature": "fn init_logging() {",
-      "description": "Initializes the application's logging system. It checks if it is running in a background Windows process and directs logs to a file if so, otherwise using the standard environment logger.",
+      "description": "Initializes the application's logging system using env_logger. It directs logs to a file if running in the background on Windows.",
       "params": {},
       "returns": "",
       "raises": [],
       "side_effects": "Configures the global logging system, potentially writing to a file on Windows.",
-      "calls": [
-        "env_logger::Builder::from_env",
-        "background_log"
-      ],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/main.rs#background_log",
-      "label": "Function",
-      "name": "background_log",
-      "parent": "",
-      "signature": "#[cfg(windows)] fn background_log() -> Option<std::fs::File> {",
-      "description": "Determines the log file for the background Windows process. It checks if the existing log file exceeds 1MB and renames it before opening a new, appendable log file.",
-      "params": {},
-      "returns": "Option<std::fs::File>",
-      "raises": [],
-      "side_effects": "Reads file metadata, renames files, and creates/opens a log file on the filesystem.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/main.rs#install_service",
+      "id": "/src/main.rs#background_log",
+      "label": "Function",
+      "name": "background_log",
+      "parent": "",
+      "signature": "fn background_log() -> Option<std::fs::File> {",
+      "description": "Determines if the application is running in the background on Windows. If so, it checks the log file size and returns a handle to the log file for appending.",
+      "params": {},
+      "returns": "Option<std::fs::File>",
+      "raises": [],
+      "side_effects": "Reads file metadata and potentially renames the existing log file.",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "/src/main.rs#install_service",
       "label": "Function",
       "name": "install_service",
       "parent": "",
-      "signature": "#[cfg(windows)] fn install_service() -> Result<()> {",
-      "description": "Installs CodeClock as a Windows autostart entry. It checks if the service is already running to prevent configuration conflicts and starts the process in the background.",
+      "signature": "fn install_service() -> Result<()> {",
+      "description": "Installs the codeclock service. On Windows, it sets up an autostart entry. On Unix, it creates and enables a systemd user service unit file.",
       "params": {},
       "returns": "anyhow::Result<()>",
-      "raises": [
-        "anyhow::Error if finding the executable or installing the entry fails"
-      ],
-      "side_effects": "Writes to the Windows registry/startup locations and starts a background process.",
+      "raises": [],
+      "side_effects": "Writes service configuration files to the filesystem and executes system commands (systemctl on Unix).",
       "calls": [
         "std::env::current_exe",
         "platform::windows::install_autostart",
         "platform::windows::already_running",
-        "platform::windows::start_in_background",
-        "log_path"
-      ],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/main.rs#install_service",
-      "label": "Function",
-      "name": "install_service",
-      "parent": "",
-      "signature": "#[cfg(unix)] fn install_service() -> Result<()> {",
-      "description": "Installs CodeClock as a systemd user service. It creates the necessary service unit file in the user's systemd directory and then executes systemctl commands to reload and enable/start the service.",
-      "params": {},
-      "returns": "anyhow::Result<()>",
-      "raises": [
-        "anyhow::Error if the executable cannot be found or systemctl commands fail"
-      ],
-      "side_effects": "Writes a service unit file to the filesystem and executes external system commands (`systemctl`).",
-      "calls": [
-        "std::env::current_exe",
         "dirs::config_dir",
         "std::fs::create_dir_all",
         "std::fs::write",
-        "std::process::Command::new"
+        "std::process::Command::new",
+        "std::process::Command::arg",
+        "std::process::Command::status"
       ],
       "docstring_drift": ""
     }

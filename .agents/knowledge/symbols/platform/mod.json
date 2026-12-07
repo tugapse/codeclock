@@ -2,12 +2,12 @@
   "source_path": "/platform/mod.rs",
   "symbols": [
     {
-      "id": "/platform/mod.rs#WindowInfo",
+      "id": "src/platform/mod.rs#WindowInfo",
       "label": "Struct",
       "name": "WindowInfo",
       "parent": "",
-      "signature": "pub struct WindowInfo { class: String, title: String, pid: Option<u32> }",
-      "description": "Struct that holds metadata about a window, including its class, title, and process ID. It provides methods to retrieve OS-specific details like the process name and current working directory.",
+      "signature": "pub struct WindowInfo {",
+      "description": "Struct that holds metadata about a window, including its class, title, and process ID. It is used to represent system window information gathered by focus sources.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,54 +16,56 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#WindowInfo.process_name",
+      "id": "src/platform/mod.rs#WindowInfo.process_name",
       "label": "Method",
       "name": "WindowInfo.process_name",
       "parent": "WindowInfo",
       "signature": "#[cfg(unix)] pub fn process_name(&self) -> String",
-      "description": "Retrieves the process name by reading the /proc/<pid>/comm file on Unix systems. Returns an empty string if the PID is unknown or the file cannot be read.",
+      "description": "Retrieves the process name associated with the window by reading the /proc/<pid>/comm file on Unix-like systems. Returns an empty string if the PID is unknown or the file cannot be read.",
       "params": {},
-      "returns": "the process name as a String, or an empty string if unavailable",
+      "returns": "the process name as a String, or an empty string if unknown",
       "raises": [],
-      "side_effects": "reads the filesystem at /proc/<pid>/comm on Unix systems",
+      "side_effects": "reads the filesystem at /proc/<pid>/comm",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#WindowInfo.process_name",
+      "id": "src/platform/mod.rs#WindowInfo.process_name",
       "label": "Method",
       "name": "WindowInfo.process_name",
       "parent": "WindowInfo",
       "signature": "#[cfg(windows)] pub fn process_name(&self) -> String",
-      "description": "Retrieves the process name by calling the platform-specific process_name method from the windows module, if a PID is available. Returns an empty string if the PID is unknown.",
+      "description": "Retrieves the process name associated with the window by calling the platform-specific function `windows::process_name` using the window's PID on Windows. Returns an empty string if the PID is unknown.",
       "params": {},
-      "returns": "the process name as a String, or an empty string if unavailable",
+      "returns": "the process name as a String, or an empty string if unknown",
       "raises": [],
       "side_effects": "",
-      "calls": ["windows::process_name"],
+      "calls": [
+        "windows::process_name"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#WindowInfo.cwd",
+      "id": "src/platform/mod.rs#WindowInfo.cwd",
       "label": "Method",
       "name": "WindowInfo.cwd",
       "parent": "WindowInfo",
       "signature": "#[cfg(unix)] pub fn cwd(&self) -> Option<PathBuf>",
-      "description": "Retrieves the current working directory of the window's process by reading the /proc/<pid>/cwd symlink on Unix systems. Returns None if the PID is unknown or the link cannot be read.",
+      "description": "Retrieves the working directory of the window's process by reading the /proc/<pid>/cwd symbolic link on Unix-like systems. Returns None if the PID is unknown or the link cannot be read.",
       "params": {},
-      "returns": "the current working directory as an Option<PathBuf>",
+      "returns": "the working directory as an Option<PathBuf>",
       "raises": [],
-      "side_effects": "reads the filesystem at /proc/<pid>/cwd on Unix systems",
+      "side_effects": "reads the filesystem at /proc/<pid>/cwd",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#WindowInfo.cwd",
+      "id": "src/platform/mod.rs#WindowInfo.cwd",
       "label": "Method",
       "name": "WindowInfo.cwd",
       "parent": "WindowInfo",
       "signature": "#[cfg(windows)] pub fn cwd(&self) -> Option<PathBuf>",
-      "description": "Returns None, as the Windows implementation does not support reading another process's working directory.",
+      "description": "Returns None because the current implementation on Windows does not support reading another process's working directory, relying only on the window title.",
       "params": {},
       "returns": "None",
       "raises": [],
@@ -72,12 +74,12 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#FocusSource",
+      "id": "src/platform/mod.rs#FocusSource",
       "label": "Trait",
       "name": "FocusSource",
       "parent": "",
-      "signature": "pub trait FocusSource { fn name(&self) -> &'static str; fn focused(&mut self) -> Result<Option<WindowInfo>>; }",
-      "description": "Defines the contract for any source capable of reporting the currently focused window. Implementations must provide a name and a method to attempt retrieving the focused WindowInfo.",
+      "signature": "pub trait FocusSource {",
+      "description": "Defines the interface for any source capable of reporting the focused window. Implementations must provide a name and a method to attempt retrieving the currently focused window.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -86,65 +88,104 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#detect_focus",
+      "id": "src/platform/mod.rs#FocusSource.name",
+      "label": "Method",
+      "name": "FocusSource.name",
+      "parent": "FocusSource",
+      "signature": "fn name(&self) -> &'static str",
+      "description": "Returns the static name identifying the specific focus source implementation.",
+      "params": {},
+      "returns": "the name of the focus source as a static string slice",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/mod.rs#FocusSource.focused",
+      "label": "Method",
+      "name": "FocusSource.focused",
+      "parent": "FocusSource",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>",
+      "description": "Attempts to retrieve the currently focused window information. Returns the window wrapped in Some if found, or None if no window has focus or the source cannot see it.",
+      "params": {},
+      "returns": "the focused window wrapped in Option, or an anyhow::Result",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/mod.rs#detect_focus",
       "label": "Function",
       "name": "detect_focus",
       "parent": "",
       "signature": "#[cfg(unix)] pub fn detect_focus() -> Option<Box<dyn FocusSource>>",
-      "description": "Attempts to detect and return the first available FocusSource implementation for the current OS. It prioritizes KWin, falling back to X11 if KWin fails to connect.",
+      "description": "Attempts to find and return the first available FocusSource implementation for the current operating system. On Unix, it tries KWin, then GNOME, and finally X11, logging debug messages for failed connections and a warning for X11 failure.",
       "params": {},
-      "returns": "an Option<Box<dyn FocusSource>> containing the first successful focus source, or None if all attempts fail",
+      "returns": "an Option containing a Boxed implementation of FocusSource, or None if no source connects",
       "raises": [],
-      "side_effects": "logs debug/warning messages upon connection failure",
-      "calls": ["kwin::KwinFocus::connect", "x11::X11Focus::connect"],
+      "side_effects": "",
+      "calls": [
+        "kwin::KwinFocus::connect",
+        "gnome::GnomeFocus::connect",
+        "x11::X11Focus::connect"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#detect_focus",
+      "id": "src/platform/mod.rs#detect_focus",
       "label": "Function",
       "name": "detect_focus",
       "parent": "",
       "signature": "#[cfg(windows)] pub fn detect_focus() -> Option<Box<dyn FocusSource>>",
-      "description": "Returns a FocusSource implementation specific to Windows, which is always available for the current session.",
+      "description": "Returns a FocusSource implementation specific to Windows, which always reports the foreground window for the current session.",
       "params": {},
-      "returns": "an Option<Box<dyn FocusSource>> containing the WindowsFocus implementation",
+      "returns": "an Option containing a Boxed implementation of FocusSource, which is always Some",
       "raises": [],
       "side_effects": "",
-      "calls": ["windows::WindowsFocus"],
+      "calls": [
+        "windows::WindowsFocus"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#window_info",
+      "id": "src/platform/mod.rs#window_info",
       "label": "Function",
       "name": "window_info",
       "parent": "",
       "signature": "#[cfg(unix)] pub fn window_info(id: u64) -> Result<WindowInfo>",
-      "description": "Retrieves detailed WindowInfo for a specific window ID on Unix systems. It converts the u64 ID to u32 and uses the X11Focus implementation to fetch the information.",
+      "description": "Retrieves detailed WindowInfo for a given window ID on Unix systems. It first attempts to cast the u64 ID to u32, raising an error if the ID exceeds 32 bits, and then calls the X11Focus implementation to get the info.",
       "params": {
-        "id": "The window ID to look up"
+        "id": "the window ID (X11 window id on Linux)"
       },
-      "returns": "a Result containing the WindowInfo, or an anyhow::Error if the ID conversion fails",
+      "returns": "the WindowInfo struct, or an anyhow::Result if the ID is too large or the connection fails",
       "raises": [
-        "anyhow::Error when the X11 window id cannot be cast to u32"
+        "anyhow::Error when X11 window ids exceed 32 bits"
       ],
       "side_effects": "",
-      "calls": ["x11::X11Focus::connect", "x11::X11Focus::info"],
+      "calls": [
+        "x11::X11Focus::connect",
+        "x11::X11Focus::info"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/mod.rs#window_info",
+      "id": "src/platform/mod.rs#window_info",
       "label": "Function",
       "name": "window_info",
       "parent": "",
       "signature": "#[cfg(windows)] pub fn window_info(id: u64) -> Result<WindowInfo>",
-      "description": "Retrieves detailed WindowInfo for a specific window ID on Windows systems by calling the WindowsFocus implementation.",
+      "description": "Retrieves detailed WindowInfo for a given window ID on Windows systems by calling the WindowsFocus implementation with the provided ID.",
       "params": {
-        "id": "The window ID to look up"
+        "id": "the window ID (window handle on Windows)"
       },
-      "returns": "a Result containing the WindowInfo",
+      "returns": "the WindowInfo struct, or an anyhow::Result if the operation fails",
       "raises": [],
       "side_effects": "",
-      "calls": ["windows::WindowsFocus::info"],
+      "calls": [
+        "windows::WindowsFocus::info"
+      ],
       "docstring_drift": ""
     }
   ]

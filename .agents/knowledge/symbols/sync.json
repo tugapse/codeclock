@@ -7,14 +7,12 @@
       "name": "default_machine",
       "parent": "",
       "signature": "pub fn default_machine() -> String",
-      "description": "Determines a canonical machine identifier string by checking environment variables for the computer name and falling back to reading system hostname files. It combines the sanitized hostname with the operating system name.",
+      "description": "Determines a standardized machine identifier string by checking environment variables or system files for the hostname and appending the operating system name.",
       "params": {},
       "returns": "A string formatted as \"<hostname>-<os>\"",
       "raises": [],
-      "side_effects": "Reads environment variables and system files (/proc/sys/kernel/hostname or /etc/hostname).",
-      "calls": [
-        "clean_name"
-      ],
+      "side_effects": "Reads environment variables and system files (/proc/sys/kernel/hostname, /etc/hostname).",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -23,11 +21,11 @@
       "name": "clean_name",
       "parent": "",
       "signature": "pub fn clean_name(name: &str) -> String",
-      "description": "Sanitizes an input string to create a filesystem-safe name suitable for use as a directory. It converts the string to lowercase, replaces non-alphanumeric characters with hyphens, and trims leading/trailing hyphens.",
+      "description": "Sanitizes an input string by converting it to lowercase, replacing non-alphanumeric characters with dashes, and trimming leading/trailing dashes to create a filesystem-safe name.",
       "params": {
         "name": "The string to sanitize"
       },
-      "returns": "A sanitized string, defaulting to \"machine\" if the input is empty after sanitization.",
+      "returns": "A clean, lowercase, dash-separated string, or \"machine\" if the input is empty after sanitization.",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -39,11 +37,11 @@
       "name": "repo_dir",
       "parent": "",
       "signature": "pub fn repo_dir() -> PathBuf",
-      "description": "Determines the absolute path for the local synchronization repository. It first checks the \"CODECLOCK_SYNC_DIR\" environment variable; if not set, it defaults to a path derived from the Store's default path.",
+      "description": "Determines the absolute path for the local Git repository clone, prioritizing the value of the CODECLOCK_SYNC_DIR environment variable; otherwise, it defaults to a path next to the database file.",
       "params": {},
-      "returns": "A PathBuf pointing to the synchronization directory.",
+      "returns": "A PathBuf pointing to the repository directory.",
       "raises": [],
-      "side_effects": "Reads the \"CODECLOCK_SYNC_DIR\" environment variable.",
+      "side_effects": "Reads the CODECLOCK_SYNC_DIR environment variable.",
       "calls": [
         "Store.default_path"
       ],
@@ -55,13 +53,13 @@
       "name": "is_enabled",
       "parent": "",
       "signature": "pub fn is_enabled(dir: &Path) -> bool",
-      "description": "Checks if a given directory has been initialized as a Git repository by verifying the existence of the .git subdirectory.",
+      "description": "Checks if a specified directory has been initialized as a Git repository by verifying the existence of the .git subdirectory.",
       "params": {
         "dir": "The directory path to check"
       },
       "returns": "True if the directory is a Git repository, false otherwise.",
       "raises": [],
-      "side_effects": "Checks the filesystem for the existence of a directory.",
+      "side_effects": "Checks the filesystem.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -71,7 +69,7 @@
       "name": "Outcome",
       "parent": "",
       "signature": "#[derive(Debug, Default, Clone, Serialize)] pub struct Outcome {",
-      "description": "Holds the results summary of a single synchronization attempt. It tracks the number of changes sent and received, whether the operation was online, and any encountered error.",
+      "description": "Holds the summary results of a single synchronization attempt, tracking changes sent, changes received, and overall connection status.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -85,16 +83,16 @@
       "name": "git",
       "parent": "",
       "signature": "fn git(dir: &Path, args: &[&str]) -> Result<Output>",
-      "description": "Executes an external 'git' command within a specified directory. It sets specific environment variables to ensure non-interactive operation, failing fast if the command execution fails.",
+      "description": "Executes an external 'git' command within the specified directory, ensuring specific environment variables are set for non-interactive operation.",
       "params": {
-        "dir": "The directory in which to run the git command",
+        "dir": "The directory containing the git repository",
         "args": "The arguments to pass to the git command"
       },
-      "returns": "The Output structure from the git command, wrapped in a Result.",
+      "returns": "The Output struct from the git command, wrapped in a Result.",
       "raises": [
         "anyhow::Error if the git command fails to run or executes unsuccessfully"
       ],
-      "side_effects": "Executes an external 'git' process.",
+      "side_effects": "Executes an external process ('git').",
       "calls": [],
       "docstring_drift": ""
     },
@@ -104,16 +102,16 @@
       "name": "git_ok",
       "parent": "",
       "signature": "fn git_ok(dir: &Path, args: &[&str]) -> Result<String>",
-      "description": "Executes a git command and returns its standard output as a string, but only if the command succeeds. If the command fails, it returns an error containing the command arguments and the error message from stderr.",
+      "description": "Executes a git command and returns its standard output as a string, failing immediately if the command returns a non-zero exit code.",
       "params": {
-        "dir": "The directory in which to run the git command",
+        "dir": "The directory containing the git repository",
         "args": "The arguments to pass to the git command"
       },
-      "returns": "The stdout of the git command as a String.",
+      "returns": "The standard output of the git command as a String.",
       "raises": [
-        "anyhow::Error if the git command fails"
+        "anyhow::Error if the git command fails to execute or if the command itself fails"
       ],
-      "side_effects": "Executes an external 'git' process.",
+      "side_effects": "Executes an external process ('git').",
       "calls": [],
       "docstring_drift": ""
     },
@@ -123,26 +121,22 @@
       "name": "init",
       "parent": "",
       "signature": "pub fn init(url: &str, dir: &Path, machine: &str, reuse: bool) -> Result<()>",
-      "description": "Clones a remote Git repository into the specified directory, preparing it for a specific machine. It checks if the directory is already initialized, and refuses to proceed if another machine's data already exists in the target machine's folder, unless the 'reuse' flag is set.",
+      "description": "Initializes the local Git repository clone for a specific machine by cloning from a remote URL. It checks for existing repositories and prevents overwriting data for a different machine unless the reuse flag is set.",
       "params": {
-        "url": "The URL of the remote Git repository",
+        "url": "The remote URL of the Git repository",
         "dir": "The local directory where the repository should be cloned",
-        "machine": "The unique identifier for this machine",
-        "reuse": "If true, allows overwriting existing machine data if the directory is already initialized."
+        "machine": "The identifier for the current machine",
+        "reuse": "If true, allows re-initialization even if data for the machine exists"
       },
-      "returns": "Ok(()) on successful initialization.",
+      "returns": "A Result indicating success or failure of the initialization process.",
       "raises": [
         "anyhow::Error if the directory is already a sync repository",
-        "anyhow::Error if the git clone fails",
-        "anyhow::Error if data for a different machine already exists and reuse is false"
+        "anyhow::Error if the git clone operation fails",
+        "anyhow::Error if the repository already contains data for a different machine and reuse is false"
       ],
-      "side_effects": "Clones a remote repository using 'git clone', creates necessary directories, and configures git user details.",
+      "side_effects": "Creates directories, clones a Git repository, and configures git user details.",
       "calls": [
-        "git_ok",
-        "is_enabled",
-        "fs::create_dir_all",
-        "fs::read_dir",
-        "fs::remove_dir_all"
+        "git_ok"
       ],
       "docstring_drift": ""
     },
@@ -152,26 +146,25 @@
       "name": "run",
       "parent": "",
       "signature": "pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Outcome>",
-      "description": "Executes a complete synchronization cycle. It first exports local changes to machine-specific JSONL files and commits them. It then attempts to pull remote changes, imports them into the store, runs report generation, and finally pushes local commits if online. If a pull fails, it attempts a retry mechanism.",
+      "description": "Executes a complete synchronization cycle. It first exports local changes, then attempts to pull remote changes (with rebase), imports them into the store, rebuilds reports, and finally pushes local changes if online.",
       "params": {
-        "store": "The persistent data store instance",
-        "dir": "The path to the synchronization repository",
-        "machine": "The unique identifier for this machine",
-        "network": "If true, performs pull/push operations; otherwise, only handles local file I/O."
+        "store": "The local data store instance",
+        "dir": "The path to the local Git repository",
+        "machine": "The identifier for the current machine",
+        "network": "If true, network operations (pull/push) are attempted"
       },
       "returns": "An Outcome struct detailing the results of the sync attempt.",
       "raises": [
         "anyhow::Error if the repository is not set up",
         "anyhow::Error if file locking fails"
       ],
-      "side_effects": "Acquires a file lock in the .git directory, writes to JSONL files, executes git commands (pull, push, rebase), and updates store metadata.",
+      "side_effects": "Acquires a file lock, interacts heavily with the filesystem (reading/writing JSONL files), executes external git processes, and mutates the Store state.",
       "calls": [
         "export",
         "git",
         "git_ok",
         "import",
-        "report",
-        "Store.set_meta"
+        "report"
       ],
       "docstring_drift": ""
     },
@@ -181,21 +174,19 @@
       "name": "export",
       "parent": "",
       "signature": "fn export(store: &Store, dir: &Path, machine: &str) -> Result<usize>",
-      "description": "Writes all unsynced events from the store to the current month's JSONL file within the machine's directory structure. It then stages and commits these changes to the local Git repository, finally marking the events as synced in the store.",
+      "description": "Writes all unsynced events from the store to the machine-specific JSONL file for the current month within the repository. It then commits these changes locally and marks the events as synced in the store.",
       "params": {
-        "store": "The persistent data store instance",
-        "dir": "The path to the synchronization repository",
-        "machine": "The unique identifier for this machine"
+        "store": "The local data store instance",
+        "dir": "The path to the local Git repository",
+        "machine": "The identifier for the current machine"
       },
-      "returns": "The count of events successfully exported and committed.",
+      "returns": "The count of events successfully written and committed.",
       "raises": [
-        "anyhow::Error if writing to the file or committing to git fails"
+        "anyhow::Error if file operations or git commits fail"
       ],
-      "side_effects": "Creates or appends to a monthly JSONL file, stages files, commits to git, and updates the store's synced status.",
+      "side_effects": "Writes to a machine-specific JSONL file in the repository, commits changes to git, and updates the store's synced status.",
       "calls": [
-        "git_ok",
-        "store.unsynced",
-        "store.mark_synced"
+        "git_ok"
       ],
       "docstring_drift": ""
     },
@@ -205,7 +196,7 @@
       "name": "PULL",
       "parent": "",
       "signature": "const PULL: &[&str] = &[\"pull\", \"--rebase\", \"-X\", \"ours\", \"--quiet\"]",
-      "description": "A constant array defining the arguments used for pulling changes from the remote repository, specifically instructing git to rebase while favoring the local changes ('ours') during conflicts.",
+      "description": "A constant array defining the arguments used for pulling changes from the remote repository, specifically using a rebase strategy that favors the local side ('ours') for conflict resolution.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -219,17 +210,17 @@
       "name": "report",
       "parent": "",
       "signature": "fn report(store: &Store, dir: &Path, machine: &str) -> Result<()>",
-      "description": "Rebuilds application reports by calling the weekly update logic and commits the resulting changes to the Git repository if any files were modified. It uses the machine name in the commit message.",
+      "description": "Rebuilds the system reports by calling the weekly update logic and commits the resulting changes to the repository if any files have been modified.",
       "params": {
-        "store": "The persistent data store instance",
-        "dir": "The path to the synchronization repository",
-        "machine": "The unique identifier for this machine"
+        "store": "The local data store instance",
+        "dir": "The path to the local Git repository",
+        "machine": "The identifier for the current machine"
       },
-      "returns": "Ok(()) if the report generation and commit succeed.",
+      "returns": "A Result indicating success or failure of the reporting and committing process.",
       "raises": [
-        "anyhow::Error if report generation or git commit fails"
+        "anyhow::Error if the weekly update or git commit fails"
       ],
-      "side_effects": "Calls `weekly::update` to generate reports, stages the report files, and commits them to git.",
+      "side_effects": "Calls weekly::update, modifies files in the repository, and commits these changes to git.",
       "calls": [
         "crate::weekly::update",
         "git_ok"
@@ -242,16 +233,16 @@
       "name": "import",
       "parent": "",
       "signature": "fn import(store: &Store, dir: &Path) -> Result<usize>",
-      "description": "Reads all machine-specific JSONL files from the repository directory. It tracks the read offset for each file to ensure idempotency, reads only new lines, deserializes them into Events, and applies them to the store, returning the total count of applied changes.",
+      "description": "Reads all machine-specific JSONL files from the repository directory. It tracks the file offset for each file to ensure only new, unread lines are processed, applies these events to the store, and updates the file offsets.",
       "params": {
-        "store": "The persistent data store instance",
-        "dir": "The path to the synchronization repository"
+        "store": "The local data store instance",
+        "dir": "The path to the local Git repository"
       },
-      "returns": "The total number of events successfully applied to the store.",
+      "returns": "The total count of events applied to the store from all imported files.",
       "raises": [
-        "anyhow::Error if reading directory entries or files fails"
+        "anyhow::Error if file reading or store application fails"
       ],
-      "side_effects": "Reads multiple JSONL files from disk, updates the store's file offsets, and mutates the store by applying events.",
+      "side_effects": "Reads multiple JSONL files from the filesystem, updates the Store state, and updates internal file offset metadata in the store.",
       "calls": [
         "store.file_offset",
         "store.set_file_offset",
@@ -265,18 +256,15 @@
       "name": "status",
       "parent": "",
       "signature": "pub fn status(store: &Store, dir: &Path) -> serde_json::Value",
-      "description": "Generates a JSON object summarizing the current synchronization status. It reports whether the repository is enabled, the timestamp of the last sync, the last online sync time, and any recorded errors.",
+      "description": "Generates a JSON object summarizing the current synchronization status, including whether the repository is enabled, the last sync time, the last online sync time, and any recorded errors.",
       "params": {
-        "store": "The persistent data store instance",
-        "dir": "The path to the synchronization repository"
+        "store": "The local data store instance",
+        "dir": "The path to the local Git repository"
       },
       "returns": "A serde_json::Value containing the sync status.",
       "raises": [],
       "side_effects": "Reads metadata from the Store.",
-      "calls": [
-        "store.meta",
-        "is_enabled"
-      ],
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -285,7 +273,7 @@
       "name": "Worker",
       "parent": "",
       "signature": "#[derive(Clone)] pub struct Worker {",
-      "description": "Manages the background synchronization thread. It holds a sender channel used to communicate with the worker thread, allowing external requests to trigger syncs or wait for results.",
+      "description": "Manages the background synchronization thread, allowing the application to initiate periodic or on-demand synchronization operations.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -299,21 +287,20 @@
       "name": "Worker.start",
       "parent": "Worker",
       "signature": "pub fn start(db: PathBuf, dir: PathBuf, machine: String, interval: Duration) -> Result<Self>",
-      "description": "Initializes and spawns the background worker thread. This thread runs the synchronization cycle periodically based on the provided interval, and also listens for immediate sync requests.",
+      "description": "Initializes and spawns a background thread that continuously runs the synchronization cycle at the specified interval. It returns a Worker instance containing the sender channel for future requests.",
       "params": {
         "db": "Path to the database file",
-        "dir": "Path to the sync repository directory",
+        "dir": "Path to the Git repository directory",
         "machine": "The machine identifier string",
         "interval": "The duration between automatic sync attempts"
       },
-      "returns": "A Worker instance containing the communication sender.",
+      "returns": "A Worker instance ready to manage the thread.",
       "raises": [
         "anyhow::Error if opening the store or spawning the thread fails"
       ],
-      "side_effects": "Spawns a new OS thread that continuously runs the sync logic, reads the database, and interacts with the filesystem and git.",
+      "side_effects": "Spawns a new OS thread that continuously performs synchronization.",
       "calls": [
-        "Store::open",
-        "run"
+        "Store.open"
       ],
       "docstring_drift": ""
     },
@@ -323,14 +310,14 @@
       "name": "Worker.sync_now",
       "parent": "Worker",
       "signature": "pub fn sync_now(&self, timeout: Duration) -> Result<Outcome, String>",
-      "description": "Triggers an immediate synchronization run on the background thread and blocks until a result is received or the specified timeout is reached. If the thread has stopped, it returns an error.",
+      "description": "Triggers an immediate synchronization cycle on the background thread and waits for the result up to the specified timeout duration.",
       "params": {
-        "timeout": "The maximum duration to wait for the sync operation to complete"
+        "timeout": "The maximum time to wait for the sync operation to complete"
       },
-      "returns": "The Outcome struct from the sync operation, or a string error if the thread is unavailable or times out.",
+      "returns": "The Outcome struct from the immediate sync, or an error string if the timeout is reached or the thread is stopped.",
       "raises": [
         "String if the sync thread has stopped",
-        "String if the sync operation exceeds the specified timeout"
+        "String if the sync operation exceeds the provided timeout"
       ],
       "side_effects": "",
       "calls": [],

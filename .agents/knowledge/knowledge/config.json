@@ -3,10 +3,10 @@
     "name": "Config",
     "source_path": "/config.rs",
     "doc_path": "/config.json",
-    "type": "script"
+    "type": "model"
   },
   "vector_memory": {
-    "semantic_summary": "This component defines the core configuration structure (`Config`) for the application, managing global settings like idle timeouts, sampling rates, and project root definitions. It handles loading settings from a TOML file located in the user's configuration directory, providing robust defaults if the file is absent. It acts as the central data model, interfacing with synchronization logic and editor identification mechanisms."
+    "semantic_summary": "This component defines the core configuration structure for the application, managing global settings like idle timeouts, sampling rates, and project root definitions. It is responsible for loading settings from a TOML file located in the user's configuration directory, falling back gracefully to hardcoded defaults if the file is absent. It provides methods to resolve paths, identify recognized editors based on window/process names, and manage synchronization settings across machines."
   },
   "graph_nodes": [
     {
@@ -79,7 +79,12 @@
   "graph_edges": [
     {
       "source": "/config.rs",
-      "target": "/sync.rs",
+      "target": "/sync.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/config.rs",
+      "target": "/project.json",
       "relation": "imports"
     }
   ],

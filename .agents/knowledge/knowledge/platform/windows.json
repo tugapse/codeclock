@@ -3,10 +3,10 @@
     "name": "windows.rs",
     "source_path": "/platform/windows.rs",
     "doc_path": "/platform/windows.json",
-    "type": "utility"
+    "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides platform-specific utilities for Windows operating system interaction, abstracting Win32 API calls. It manages window focus tracking via WindowsFocus, calculates system idle time using Session, and handles application instance management through mutexes. It also provides functions for executing system actions like opening URLs and installing autostart registry entries."
+    "semantic_summary": "This module provides platform-specific implementations for system activity tracking on Windows, acting as the concrete layer for platform-agnostic logic. It implements focus tracking via WindowsFocus, manages session metrics like idle time and lock status through the Session struct, and provides utilities for system interaction. Key functions include opening URLs, managing single-instance locks, and configuring autostart registry entries."
   },
   "graph_nodes": [
     {
@@ -22,16 +22,16 @@
       "signature": "fn info(hwnd: HWND) -> Result<WindowInfo>"
     },
     {
+      "id": "/platform/windows.rs#name",
+      "label": "Method",
+      "name": "name",
+      "signature": "fn name(&self) -> &'static str"
+    },
+    {
       "id": "/platform/windows.rs#focused",
       "label": "Method",
       "name": "focused",
       "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>"
-    },
-    {
-      "id": "/platform/windows.rs#process_name",
-      "label": "Function",
-      "name": "process_name",
-      "signature": "fn process_name(pid: u32) -> String"
     },
     {
       "id": "/platform/windows.rs#Session",
@@ -46,6 +46,12 @@
       "signature": "fn connect() -> Result<Self>"
     },
     {
+      "id": "/platform/windows.rs#idle_method",
+      "label": "Method",
+      "name": "idle_method",
+      "signature": "fn idle_method(&self) -> &'static str"
+    },
+    {
       "id": "/platform/windows.rs#idle_secs",
       "label": "Method",
       "name": "idle_secs",
@@ -58,52 +64,64 @@
       "signature": "fn locked(&self) -> bool"
     },
     {
+      "id": "/platform/windows.rs#process_name",
+      "label": "Function",
+      "name": "process_name",
+      "signature": "fn process_name(pid: u32) -> String"
+    },
+    {
+      "id": "/platform/windows.rs#wide",
+      "label": "Function",
+      "name": "wide",
+      "signature": "pub fn wide(s: impl AsRef<OsStr>) -> Vec<u16>"
+    },
+    {
       "id": "/platform/windows.rs#open_url",
       "label": "Function",
       "name": "open_url",
-      "signature": "fn open_url(url: &str) -> Result<()>"
+      "signature": "pub fn open_url(url: &str) -> Result<()>"
     },
     {
       "id": "/platform/windows.rs#claim_single_instance",
       "label": "Function",
       "name": "claim_single_instance",
-      "signature": "fn claim_single_instance() -> Result<()>"
+      "signature": "pub fn claim_single_instance() -> Result<()>"
     },
     {
       "id": "/platform/windows.rs#already_running",
       "label": "Function",
       "name": "already_running",
-      "signature": "fn already_running() -> bool"
+      "signature": "pub fn already_running() -> bool"
     },
     {
       "id": "/platform/windows.rs#owns_console",
       "label": "Function",
       "name": "owns_console",
-      "signature": "fn owns_console() -> bool"
+      "signature": "pub fn owns_console() -> bool"
     },
     {
       "id": "/platform/windows.rs#in_background",
       "label": "Function",
       "name": "in_background",
-      "signature": "fn in_background() -> bool"
+      "signature": "pub fn in_background() -> bool"
     },
     {
       "id": "/platform/windows.rs#start_in_background",
       "label": "Function",
       "name": "start_in_background",
-      "signature": "fn start_in_background() -> Result<()>"
+      "signature": "pub fn start_in_background() -> Result<()>"
     },
     {
       "id": "/platform/windows.rs#install_autostart",
       "label": "Function",
       "name": "install_autostart",
-      "signature": "fn install_autostart(exe: &Path) -> Result<String>"
+      "signature": "pub fn install_autostart(exe: &Path) -> Result<String>"
     }
   ],
   "graph_edges": [
     {
       "source": "/platform/windows.rs",
-      "target": "/platform/windows.json",
+      "target": "/platform/windows.rs",
       "relation": "imports"
     }
   ],

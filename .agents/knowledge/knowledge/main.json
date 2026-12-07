@@ -6,7 +6,7 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component acts as the primary CLI dispatcher for the CodeClock application, managing the application's lifecycle. It parses user commands using `clap` and routes execution to specialized modules for reporting, synchronization, or service installation. It orchestrates interactions with configuration, data storage, and the web server, handling various operational modes like foreground run or background daemon operation."
+    "semantic_summary": "This component serves as the primary entry point and CLI dispatcher for the codeclock application. It parses user commands using clap and routes execution flow to specialized subsystems like reporting, synchronization, or service management. It initializes logging, loads configuration, and orchestrates interactions between modules such as daemon, report, and sync for core application functionality."
   },
   "graph_nodes": [
     {
@@ -58,28 +58,49 @@
       "signature": "fn window_cmd(id: &str) -> Result<()>"
     },
     {
-      "id": "/main.rs#log_path",
-      "label": "Function",
-      "name": "log_path",
-      "signature": "fn log_path() -> PathBuf"
-    },
-    {
       "id": "/main.rs#init_logging",
       "label": "Function",
       "name": "init_logging",
       "signature": "fn init_logging()"
     },
     {
+      "id": "/main.rs#log_path",
+      "label": "Function",
+      "name": "log_path",
+      "signature": "fn log_path() -> PathBuf"
+    },
+    {
       "id": "/main.rs#background_log",
       "label": "Function",
       "name": "background_log",
       "signature": "fn background_log() -> Option<std::fs::File>"
+    },
+    {
+      "id": "/main.rs#install_service",
+      "label": "Function",
+      "name": "install_service",
+      "signature": "fn install_service() -> Result<()>"
     }
   ],
   "graph_edges": [
     {
       "source": "/main.rs",
       "target": "/config.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/daemon.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/legacy.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/main.rs",
+      "target": "/project.json",
       "relation": "imports"
     },
     {
@@ -99,32 +120,12 @@
     },
     {
       "source": "/main.rs",
-      "target": "/daemon.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/main.rs",
-      "target": "/platform.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/main.rs",
-      "target": "/project.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/main.rs",
       "target": "/tray.json",
       "relation": "imports"
     },
     {
       "source": "/main.rs",
       "target": "/web.json",
-      "relation": "imports"
-    },
-    {
-      "source": "/main.rs",
-      "target": "/legacy.json",
       "relation": "imports"
     }
   ],
@@ -135,12 +136,13 @@
     "external_dependencies": [
       "anyhow",
       "clap",
-      "std::path",
-      "std::net",
+      "std::path::PathBuf",
+      "std::net::TcpStream",
+      "std::time::Duration",
       "std::fs",
-      "std::process",
-      "env_logger",
-      "chrono"
+      "std::process::Command",
+      "chrono",
+      "env_logger"
     ],
     "has_side_effects": true
   }

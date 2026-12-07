@@ -1,106 +1,106 @@
 {
   "component": {
-    "name": "sync.rs",
-    "source_path": "/src/sync.rs",
+    "name": "sync",
+    "source_path": "/sync.rs",
     "doc_path": "/sync.json",
     "type": "module"
   },
   "vector_memory": {
-    "semantic_summary": "This module implements the core synchronization service for data blocks across machines using a private Git repository as the transport layer. It manages the entire sync workflow, including exporting local changes to machine-specific JSONL files, pulling remote updates, importing changes into the local database via Store, and rebuilding derived reports. It heavily relies on external Git commands and filesystem operations to ensure reliable, conflict-free data propagation between peers."
+    "semantic_summary": "This module serves as the core synchronization service, managing data block propagation between local databases and a remote Git repository. It orchestrates the flow by exporting local changes to machine-specific JSONL files, pulling remote changes, and importing them into the local Store. It handles complex Git operations like rebase and push, ensuring data consistency across multiple machines while managing background worker threads for periodic updates."
   },
   "graph_nodes": [
     {
-      "id": "/src/sync.rs#default_machine",
+      "id": "/sync.rs#default_machine",
       "label": "Function",
       "name": "default_machine",
       "signature": "pub fn default_machine() -> String"
     },
     {
-      "id": "/src/sync.rs#clean_name",
+      "id": "/sync.rs#clean_name",
       "label": "Function",
       "name": "clean_name",
       "signature": "pub fn clean_name(name: &str) -> String"
     },
     {
-      "id": "/src/sync.rs#repo_dir",
+      "id": "/sync.rs#repo_dir",
       "label": "Function",
       "name": "repo_dir",
       "signature": "pub fn repo_dir() -> PathBuf"
     },
     {
-      "id": "/src/sync.rs#is_enabled",
+      "id": "/sync.rs#is_enabled",
       "label": "Function",
       "name": "is_enabled",
       "signature": "pub fn is_enabled(dir: &Path) -> bool"
     },
     {
-      "id": "/src/sync.rs#Outcome",
+      "id": "/sync.rs#Outcome",
       "label": "Struct",
       "name": "Outcome",
       "signature": "#[derive(Debug, Default, Clone, Serialize)] pub struct Outcome"
     },
     {
-      "id": "/src/sync.rs#git",
+      "id": "/sync.rs#git",
       "label": "Function",
       "name": "git",
       "signature": "fn git(dir: &Path, args: &[&str]) -> Result<Output>"
     },
     {
-      "id": "/src/sync.rs#git_ok",
+      "id": "/sync.rs#git_ok",
       "label": "Function",
       "name": "git_ok",
       "signature": "fn git_ok(dir: &Path, args: &[&str]) -> Result<String>"
     },
     {
-      "id": "/src/sync.rs#init",
+      "id": "/sync.rs#init",
       "label": "Function",
       "name": "init",
       "signature": "pub fn init(url: &str, dir: &Path, machine: &str, reuse: bool) -> Result<()>"
     },
     {
-      "id": "/src/sync.rs#run",
+      "id": "/sync.rs#run",
       "label": "Function",
       "name": "run",
       "signature": "pub fn run(store: &Store, dir: &Path, machine: &str, network: bool) -> Result<Outcome>"
     },
     {
-      "id": "/src/sync.rs#export",
+      "id": "/sync.rs#export",
       "label": "Function",
       "name": "export",
       "signature": "fn export(store: &Store, dir: &Path, machine: &str) -> Result<usize>"
     },
     {
-      "id": "/src/sync.rs#report",
+      "id": "/sync.rs#report",
       "label": "Function",
       "name": "report",
       "signature": "fn report(store: &Store, dir: &Path, machine: &str) -> Result<()>"
     },
     {
-      "id": "/src/sync.rs#import",
+      "id": "/sync.rs#import",
       "label": "Function",
       "name": "import",
       "signature": "fn import(store: &Store, dir: &Path) -> Result<usize>"
     },
     {
-      "id": "/src/sync.rs#status",
+      "id": "/sync.rs#status",
       "label": "Function",
       "name": "status",
       "signature": "pub fn status(store: &Store, dir: &Path) -> serde_json::Value"
     },
     {
-      "id": "/src/sync.rs#Worker",
+      "id": "/sync.rs#Worker",
       "label": "Struct",
       "name": "Worker",
       "signature": "#[derive(Clone)] pub struct Worker"
     },
     {
-      "id": "/src/sync.rs#Worker::start",
+      "id": "/sync.rs#Worker::start",
       "label": "Method",
       "name": "start",
       "signature": "pub fn start(db: PathBuf, dir: PathBuf, machine: String, interval: Duration) -> Result<Self>"
     },
     {
-      "id": "/src/sync.rs#Worker::sync_now",
+      "id": "/sync.rs#Worker::sync_now",
       "label": "Method",
       "name": "sync_now",
       "signature": "pub fn sync_now(&self, timeout: Duration) -> Result<Outcome, String>"
@@ -108,12 +108,22 @@
   ],
   "graph_edges": [
     {
-      "source": "/src/sync.rs",
+      "source": "/sync.rs",
       "target": "/store.json",
       "relation": "depends_on"
     },
     {
-      "source": "/src/sync.rs",
+      "source": "/sync.rs",
+      "target": "/weekly.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/sync.rs",
+      "target": "/store.json",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/sync.rs",
       "target": "/weekly.json",
       "relation": "depends_on"
     }

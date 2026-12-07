@@ -1,25 +1,25 @@
 ## 1. Overview & Purpose
 | Component | Source File |
 | :--- | :--- |
-| **web.rs** | [/src/web.rs](/src/web.rs) |
+| **web.rs** | [src/web.rs](/src/web.rs) |
 
-This component implements a small HTTP server designed to serve as the history dashboard for the application. Its primary responsibility is to expose several endpoints—including serving the main HTML page, providing JSON APIs for block data, project summaries, and live status—while enforcing strict security constraints like host validation and required headers for write operations.
+This component implements a small HTTP server responsible for serving the history dashboard interface and providing a JSON API for data interaction. Its primary responsibility is to handle all incoming HTTP requests, routing them to appropriate logic for displaying the main page, querying historical data, managing project information, and facilitating synchronization.
 
-The `web.rs` module acts as the primary network interface layer for the application. It integrates the core data management components by utilizing the `Store` from [store.rs](/src/store.rs) to retrieve historical data, the `Live` state structure to report real-time activity, and the `sync` module from [sync.rs](/src/sync.rs) to handle synchronization requests. It orchestrates the entire request lifecycle via the `App` structure.
+This module acts as the primary network interface for the application, sitting atop the data persistence layer provided by [Store](/store.rs). It utilizes shared state via `SharedLive` to expose real-time counting information, and it integrates with the synchronization mechanism defined in [sync.rs](/sync.rs) to allow for cross-machine data consistency.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
-| `Live` | Struct | Holds the current state of what the daemon is counting: the active project and block ID. |
-| `SharedLive` | Type Alias | An `Arc<Mutex<Live>>` used to safely share the `Live` state across threads. |
-| `url()` | Function | Constructs the full URL string for the dashboard server given a port number. |
-| `spawn()` | Function | Starts the server on a background thread, suitable for daemon operation. |
-| `serve()` | Function | Runs the server in the foreground, suitable for direct execution (e.g., `codeclock serve`). |
+| `Live` | Struct | Holds the current counting state: the active project name and the current block ID. |
+| `SharedLive` | Type Alias | An `Arc<Mutex<Live>>` providing thread-safe, shared access to the `Live` state across the server threads. |
+| `url(port: u16) -> String` | Function | Constructs the full URL string for the dashboard given a port number. |
+| `spawn(port: u16, db: PathBuf, roots: Vec<PathBuf>, live: SharedLive, sync: Option<sync::Worker>) -> Result<()>` | Function | Starts the HTTP server in a background thread, suitable for daemon operation. |
+| `serve(port: u16, db: PathBuf, roots: Vec<PathBuf>, sync: Option<sync::Worker>) -> Result<()>` | Function | Runs the HTTP server in the foreground, suitable for direct execution. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The `App::handle` method routes incoming HTTP requests based on method and path. It validates security headers (`Host`, `X-Codeclock`) before dispatching to specific handlers (e.g., `/api/blocks`, `/api/sync`). Data retrieval involves querying the `Store` for historical data or reading the shared `Live` state for real-time information.
-- **Side Effects:** The code interacts with the network by starting an HTTP server (`tiny_http::Server`). It reads the static HTML content (`PAGE`) from the filesystem and interacts with the filesystem via `Store::open` when initializing.
-- **Error Handling:** The `route` method handles request-specific errors by returning appropriate HTTP status codes (e.g., 403 for host mismatch, 409 for overlapping blocks). The main `handle` method catches routing errors and returns a generic 500 response.
+- **Core Logic:** The `App::handle` method routes requests based on HTTP method and path. GET requests serve HTML, API data (live counts, projects, blocks), or CSV exports. POST/PATCH/DELETE requests handle data modification (sync, block updates/deletions). The `App::edit` method validates inputs (project name length, time validity, overlap) before calling `Store::update_block`.
+- **Side Effects:** The code interacts with the filesystem by opening the database specified by `db: PathBuf` via `Store::open`. It also interacts with the network by running an HTTP server (`tiny_http::Server`).
+- **Error Handling:** The `route` method catches routing errors and returns appropriate HTTP error codes (403, 404, 400, 409). The `App::handle` wrapper catches internal errors during routing and returns a generic 500 response.
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
@@ -27,4 +27,4 @@ The `web.rs` module acts as the primary network interface layer for the applicat
 
 **Module Dependencies:**
 - **Standard/External:** `std::io`, `std::path`, `std::sync`, `anyhow`, `chrono`, `serde`, `serde_json`, `tiny_http`.
-- **Internal:** [project](/src/project.rs), [store](/src/store.rs), [sync](/src/sync.rs).
+- **Internal:** [project](/project.rs), [store](/store.rs), [sync](/sync.rs).

@@ -3,27 +3,27 @@
 | :--- | :--- |
 | **weekly** | [src/weekly.rs](/src/weekly.rs) |
 
-This component is responsible for generating comprehensive, time-based Markdown reports summarizing activity over weekly periods. It processes raw time blocks stored in a database, aggregates them by machine, project, and day, and formats this data into structured reports suitable for version control systems like Git.
+This component is responsible for generating comprehensive, time-based reports summarizing activity across different machines, projects, and days for a given week. It processes raw time blocks from a data store to aggregate total time, calculate daily averages, and detail activity by machine and project. The primary output is a set of Markdown files designed to be version-controlled and readable directly on platforms like GitHub.
 
-This module acts as a high-level reporting service within the application architecture. It consumes raw data from the [store](/store.md) and utilizes formatting utilities from [report](/report.md) to construct three primary types of output: a weekly detail page (`reports/<YYYY>/<YYYY>-W<WW>.md`), a current week summary (`README.md`), and a global index of all weeks (`reports/README.md`).
+This module acts as a high-level reporting service within the application architecture. It consumes raw block data from the [Store](/store.md) and uses helper functions to structure and format the data into weekly, daily, and index pages. It interacts with the filesystem to write these reports into a designated repository directory, coordinating with the [Sync](/sync.md) process to ensure reports are rebuilt upon synchronization.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
-| `PATHS` | Constant | An array of strings defining the paths where reports are placed in the repository. |
-| `monday_of(day: NaiveDate)` | Function | Calculates the date corresponding to Monday of the week containing the input `day`. |
-| `week_path(monday: NaiveDate)` | Function | Generates the file path string for a specific ISO week, formatted as `YYYY/YYYY-WWW.md`. |
-| `update(store: &Store, dir: &Path, today: NaiveDate)` | Function | The primary entry point. Rebuilds all weekly reports in the specified directory (`dir`) based on the data in the `store`, returning `true` if any file was written or deleted. |
+| `PATHS` | Constant Array | Defines the relative paths where reports are stored: `["README.md", "reports"]`. |
+| `monday_of()` | Function | Calculates the Monday date corresponding to a given `NaiveDate`. |
+| `week_path()` | Function | Generates the specific file path string for a given week, following ISO week numbering conventions (e.g., "YYYY/YYYY-WWW.md"). |
+| `update()` | Function | Rebuilds all weekly reports in the specified directory from the data store. Returns `true` if any file was changed. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The `Week` struct aggregates blocks into weekly summaries. It calculates total time, daily totals, and project shares. The `Run` struct logic handles grouping blocks into continuous sessions, accounting for a `RUN_GAP` to correctly merge adjacent or closely spaced activity blocks. The `update` function iterates through all relevant weeks, generates the necessary Markdown pages (`week_page`, `front_page`, `index_page`), and uses the `put` helper to write or overwrite files in the target directory.
-- **Side Effects:** The code explicitly interacts with the filesystem via `std::fs` functions (`read_to_string`, `create_dir_all`, `write`, `read_dir`, `remove_file`, `remove_dir`) when executing the `update` function to write or clean up report files.
-- **Error Handling:** The `update` function returns `anyhow::Result<bool>`, propagating I/O errors from filesystem operations. The `put` helper checks if the target file already contains the exact content before writing, preventing unnecessary modifications.
+- **Core Logic:** The `Week` struct aggregates blocks into weekly summaries, calculating total time, machine shares, and project contributions. The `Week::new` constructor iterates over blocks within a 7-day window, clipping them to the week's boundaries. It then processes daily data, grouping blocks into "Runs" based on session continuity or proximity (`RUN_GAP`) to accurately represent continuous work sessions. The `update` function orchestrates the generation of the weekly page, the front page (`README.md`), and the index page (`reports/README.md`), managing file creation and deletion based on data presence.
+- **Side Effects:** The `update` function explicitly interacts with the filesystem (`std::fs`) to read, create directories, and write Markdown files to the specified report directory.
+- **Error Handling:** The `update` function returns `anyhow::Result<bool>`, propagating I/O errors from filesystem operations. The `put` helper function checks if the content already exists before writing to prevent unnecessary file modifications.
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
-- None
+- No environment variables or external configurations required.
 
 **Module Dependencies:**
-- **Standard/External:** `std::collections`, `std::fs`, `std::path`, `chrono`, `anyhow`
-- **Internal:** [report](/report.md), [store](/store.md)
+- **Standard/External:** `std::collections`, `std::fs`, `std::path`, `anyhow`, `chrono`.
+- **Internal:** [report](/report.md), [store](/store.md).

@@ -2,44 +2,16 @@
   "source_path": "/legacy.rs",
   "symbols": [
     {
-      "id": "/src/legacy.rs#OLD",
-      "label": "Constant",
-      "name": "OLD",
-      "parent": "",
-      "signature": "const OLD: &str = \"playtime\";",
-      "description": "Stores the string literal \"playtime\", representing the legacy service name.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/src/legacy.rs#NEW",
-      "label": "Constant",
-      "name": "NEW",
-      "parent": "",
-      "signature": "const NEW: &str = \"codeclock\";",
-      "description": "Stores the string literal \"codeclock\", representing the new service name.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
       "id": "/src/legacy.rs#migrate",
       "label": "Function",
       "name": "migrate",
       "parent": "",
       "signature": "pub fn migrate()",
-      "description": "Executes the full migration process, systematically stopping the legacy service, relocating configuration files, moving the database directory, and updating Git repository configurations from the old name (\"playtime\") to the new name (\"codeclock\"). It returns early if the new environment variables are set or if no old data/config/unit files exist.",
+      "description": "Executes the full migration process from the old 'playtime' service name to the new 'codeclock' name. It first checks environment variables to ensure it is not run on an active system. It then locates and attempts to move the old data and configuration directories, stopping and removing the old systemd service unit if it exists. Finally, it updates Git configuration within the sync repository to reflect the new service name.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "Interacts heavily with the filesystem (reading, renaming, deleting files and directories) and executes external system commands (systemctl, git).",
+      "side_effects": "Interacts heavily with the filesystem (reading, renaming, deleting directories and files) and executes external system commands (systemctl, git).",
       "calls": [
         "move_dir",
         "git_email"
@@ -52,12 +24,12 @@
       "name": "move_dir",
       "parent": "",
       "signature": "fn move_dir(from: &Path, to: &PathBuf) -> bool",
-      "description": "Attempts to rename or move a directory from a source path to a destination path. It returns false if the source does not exist, if the destination already exists, or if the rename operation fails, logging the error to stderr.",
+      "description": "Moves a directory from the specified 'from' path to the 'to' path. It returns false if the source does not exist, or if the destination already exists, preventing accidental overwrites. If the move is successful, it prints a confirmation message to stderr.",
       "params": {
         "from": "The source path of the directory to move",
         "to": "The destination path for the directory"
       },
-      "returns": "true if the move was successful, false otherwise",
+      "returns": "true if the directory was successfully moved, false otherwise",
       "raises": [],
       "side_effects": "Mutates the filesystem by renaming directories.",
       "calls": [],
@@ -69,16 +41,14 @@
       "name": "git_email",
       "parent": "",
       "signature": "fn git_email(clone: &Path) -> String",
-      "description": "Extracts the user email configured in the Git repository located at the given clone path. It attempts to replace the old service name part of the email with the new service name, preserving the machine identifier if one exists.",
+      "description": "Determines the appropriate email address for the sync repository by reading the current user.email configuration from the Git repository located at 'clone'. It constructs the new email address using the 'codeclock' name, preserving the machine part of the original email if present.",
       "params": {
         "clone": "The path to the Git repository clone"
       },
-      "returns": "A string representing the updated email address",
+      "returns": "A string representing the new email address",
       "raises": [],
-      "side_effects": "Executes an external 'git config' command.",
-      "calls": [
-        "Command::new(\"git\")...args(\"config\", \"user.email\")"
-      ],
+      "side_effects": "Executes an external git command to read configuration.",
+      "calls": [],
       "docstring_drift": ""
     }
   ]

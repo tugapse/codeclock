@@ -6,7 +6,7 @@
     "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the core persistence layer for tracking work blocks using SQLite, abstracting storage via the Sink trait. The Store struct manages database connections, handles schema migrations, and provides methods for CRUD operations on work blocks. It is central to data integrity, managing synchronization events, calculating project totals, and resolving conflicts based on timestamps."
+    "semantic_summary": "The Store component serves as the core persistence layer, managing all time-tracking data using an SQLite database. It implements the Sink trait, providing methods to open, update, and query work blocks across different projects and editors. It handles complex synchronization logic, including conflict resolution via 'last write wins' based on timestamps, and manages local state via metadata and file offsets."
   },
   "graph_nodes": [
     {
@@ -19,7 +19,7 @@
       "id": "/store.rs#Sink",
       "label": "Trait",
       "name": "Sink",
-      "signature": "pub trait Sink { fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64>; fn set_end(&mut self, id: i64, end: i64) -> Result<()>; fn resumable(&mut self, project: &str, editor: &str, since: i64) -> Result<Option<i64>>; }"
+      "signature": "pub trait Sink { fn open_block(&mut self, project: &str, editor: &str, start: i64) -> Result<i64>; fn set_end(&mut self, id: i64, end: i64) -> Result<()>; fn resumable(&mut self, project: &str, editor: &str, since: i64) -> Result<Option<i64>> }"
     },
     {
       "id": "/store.rs#Event",
@@ -55,8 +55,13 @@
   "graph_edges": [
     {
       "source": "/store.rs",
-      "target": "/sync.json",
-      "relation": "imports"
+      "target": "/sync.rs",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/store.rs",
+      "target": "/tracker.rs",
+      "relation": "depends_on"
     }
   ],
   "metadata": {
@@ -64,10 +69,13 @@
       "CODECLOCK_DB"
     ],
     "external_dependencies": [
+      "std::path",
+      "std::fs",
+      "anyhow",
       "rusqlite",
       "serde",
       "chrono",
-      "anyhow"
+      "dirs"
     ],
     "has_side_effects": true
   }

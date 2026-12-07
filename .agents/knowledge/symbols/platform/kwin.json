@@ -7,7 +7,7 @@
       "name": "State",
       "parent": "",
       "signature": "struct State {",
-      "description": "Holds the current state of the focus monitoring, including the currently focused window, the unique D-Bus name of KWin, and a flag indicating if any focus update has been received.",
+      "description": "Holds the current state of the focus tracking mechanism, including the currently focused window, the unique bus name of KWin, and a flag indicating if any focus update has been received.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,7 +21,7 @@
       "name": "FocusIface",
       "parent": "",
       "signature": "struct FocusIface {",
-      "description": "Implements the D-Bus interface exposed to KWin, responsible for receiving focus updates from the injected JavaScript script.",
+      "description": "Implements the D-Bus interface that KWin calls to report focus updates to the application.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -35,16 +35,16 @@
       "name": "FocusIface.update",
       "parent": "FocusIface",
       "signature": "fn update(&self, #[zbus(header)] header: Header<'_>, caption: String, class: String, pid: String)",
-      "description": "Receives focus updates from the KWin script. It verifies that the sender is KWin before updating the internal state with the new window information.",
+      "description": "Receives focus change notifications from KWin. It validates the sender against the expected KWin bus name; if valid, it updates the internal state with the new window information.",
       "params": {
         "header": "D-Bus header containing sender information",
-        "caption": "The title of the active window",
-        "class": "The class name of the active window",
-        "pid": "The process ID of the active window"
+        "caption": "The title of the focused window",
+        "class": "The class name of the focused window",
+        "pid": "The process ID of the focused window"
       },
       "returns": "",
       "raises": [],
-      "side_effects": "mutates the shared State by updating the focused window and setting the 'heard' flag",
+      "side_effects": "mutates the internal State held by the Arc<Mutex<State>>",
       "calls": [],
       "docstring_drift": ""
     },
@@ -54,13 +54,13 @@
       "name": "window_from",
       "parent": "",
       "signature": "fn window_from(caption: String, class: String, pid: &str) -> Option<WindowInfo>",
-      "description": "Converts raw focus data (caption, class, pid) received from KWin into a structured WindowInfo. It returns None if no window is focused or if the window belongs to KWin's own surfaces.",
+      "description": "Constructs an optional WindowInfo struct from raw focus data (caption, class, PID). It returns None if the caption and class are both empty, or if the class starts with \"kwin\" (indicating the lock screen).",
       "params": {
-        "caption": "The window title string",
-        "class": "The window class string",
-        "pid": "The process ID string"
+        "caption": "The window's title",
+        "class": "The window's class name",
+        "pid": "The window's process ID string"
       },
-      "returns": "Option<WindowInfo> containing the structured window data, or None if the window is not considered focused",
+      "returns": "An Option containing WindowInfo if the input is valid, otherwise None",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -72,11 +72,11 @@
       "name": "script",
       "parent": "",
       "signature": "fn script(dest: &str) -> String",
-      "description": "Generates the JavaScript code string that will be injected into KWin. This script contains logic to monitor window activation events and communicate focus changes back to the application via D-Bus.",
+      "description": "Generates the JavaScript code string that KWin will execute. This script contains logic to monitor window activation events and reports focus changes back to the application via D-Bus.",
       "params": {
-        "dest": "The destination D-Bus name for the application"
+        "dest": "The destination bus name for D-Bus callbacks"
       },
-      "returns": "A string containing the complete JavaScript payload",
+      "returns": "A string containing the JavaScript code",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -88,11 +88,11 @@
       "name": "KwinFocus",
       "parent": "",
       "signature": "pub struct KwinFocus {",
-      "description": "Manages the connection to KWin via D-Bus to monitor active window focus. It holds the connection, state, and path information necessary to interact with the KWin window manager.",
+      "description": "Manages the D-Bus connection and script lifecycle to track window focus within a KDE Plasma environment. It handles connecting to the session bus, loading the necessary KWin script, and querying the current focus state.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Interacts with D-Bus (network), writes the generated JavaScript script to a temporary file (filesystem), and mutates internal state.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -102,17 +102,15 @@
       "name": "KwinFocus.connect",
       "parent": "KwinFocus",
       "signature": "pub fn connect() -> Result<Self>",
-      "description": "Establishes the necessary D-Bus session connection and registers the FocusIface. It initializes the state, generates the required JavaScript script, and loads it into KWin.",
+      "description": "Establishes the D-Bus session connection, registers the FocusIface implementation on the specified path, and loads the required KWin script. It waits briefly to ensure the initial focus report is received.",
       "params": {},
       "returns": "A Result containing the initialized KwinFocus instance",
       "raises": [
-        "anyhow::Error when connecting to the D-Bus session bus",
-        "anyhow::Error when loading the script into KWin"
+        "anyhow::Error when connecting to the D-Bus session bus"
       ],
-      "side_effects": "creates and writes a temporary JavaScript file to the filesystem; establishes D-Bus connections",
+      "side_effects": "Establishes D-Bus connection, writes script to disk, and calls KWin methods to load the script.",
       "calls": [
-        "connection::Builder::session",
-        "zbus::blocking::fdo::DBusProxy::new"
+        "KwinFocus.load"
       ],
       "docstring_drift": ""
     },
@@ -122,16 +120,14 @@
       "name": "KwinFocus.kwin_owner",
       "parent": "KwinFocus",
       "signature": "fn kwin_owner(&self) -> Result<String>",
-      "description": "Queries the D-Bus system to determine the unique name owner of the KWin service, ensuring the application is running within a KDE session.",
+      "description": "Queries the D-Bus system to determine the unique name owner of the KWin service on the session bus, verifying the environment is a KDE session.",
       "params": {},
-      "returns": "A Result containing the string representation of the KWin owner name",
+      "returns": "A Result containing the owner's string name",
       "raises": [
         "anyhow::Error if KWin is not found on the session bus"
       ],
-      "side_effects": "",
-      "calls": [
-        "zbus::blocking::fdo::DBusProxy::new"
-      ],
+      "side_effects": "Performs a D-Bus query to determine the service owner.",
+      "calls": [],
       "docstring_drift": ""
     },
     {
@@ -140,16 +136,16 @@
       "name": "KwinFocus.call",
       "parent": "KwinFocus",
       "signature": "fn call<R>(&self, path: &str, iface: &str, method: &str, args: &(impl serde::Serialize + zbus::zvariant::DynamicType)) -> Result<R> where R: for<'d> zbus::zvariant::DynamicDeserialize<'d>",
-      "description": "Executes a remote method call against a specified D-Bus service. It serializes arguments and deserializes the response based on the expected return type R.",
+      "description": "Executes a method call on a specified D-Bus service. It sends the request to the KWin service and deserializes the response into the expected type R.",
       "params": {
-        "path": "The D-Bus object path",
+        "path": "The D-Bus path of the target service",
         "iface": "The D-Bus interface name",
         "method": "The method name to call",
-        "args": "The arguments to be serialized and sent"
+        "args": "The arguments to pass to the method"
       },
       "returns": "A Result containing the deserialized response R",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Performs a D-Bus method call.",
       "calls": [],
       "docstring_drift": ""
     },
@@ -159,13 +155,13 @@
       "name": "KwinFocus.load",
       "parent": "KwinFocus",
       "signature": "fn load(&mut self) -> Result<()>",
-      "description": "Writes the generated JavaScript script to a temporary file and instructs KWin to load and run it. It first verifies KWin's ownership and then calls KWin's scripting interface to load and execute the script.",
+      "description": "Writes the generated JavaScript script to the filesystem and instructs KWin to load and run it. It first verifies KWin's ownership and then calls KWin's scripting interface to load and execute the script.",
       "params": {},
-      "returns": "A Result indicating success or failure during script loading",
+      "returns": "A Result indicating success or failure of script loading",
       "raises": [
-        "anyhow::Error if KWin refuses the focus script"
+        "anyhow::Error if KWin refuses the script or if D-Bus calls fail"
       ],
-      "side_effects": "writes a file to the temporary directory; interacts with KWin via D-Bus",
+      "side_effects": "Writes the script to disk, communicates with KWin via D-Bus to load and run the script.",
       "calls": [
         "KwinFocus.kwin_owner",
         "KwinFocus.call"
@@ -173,60 +169,47 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/kwin.rs#FocusSource for KwinFocus",
-      "label": "Trait Implementation",
-      "name": "FocusSource for KwinFocus",
-      "parent": "KwinFocus",
-      "signature": "impl FocusSource for KwinFocus",
-      "description": "Implements the FocusSource trait, allowing KwinFocus to provide focus information to other parts of the application. It handles periodic checks to ensure the script remains active.",
-      "params": {},
-      "returns": "",
-      "raises": [],
-      "side_effects": "",
-      "calls": [],
-      "docstring_drift": ""
-    },
-    {
-      "id": "/platform/kwin.rs#KwinFocus::name",
+      "id": "/platform/kwin.rs#FocusSource::name",
       "label": "Method",
-      "name": "KwinFocus.name",
-      "parent": "KwinFocus",
+      "name": "FocusSource.name",
+      "parent": "FocusSource",
       "signature": "fn name(&self) -> &'static str",
-      "description": "Returns the static name identifier for this focus source, which is 'kwin'.",
+      "description": "Returns the static name identifying this focus source as 'kwin'.",
       "params": {},
-      "returns": "'kwin'",
+      "returns": "A static string slice",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/kwin.rs#KwinFocus::focused",
+      "id": "/platform/kwin.rs#FocusSource::focused",
       "label": "Method",
-      "name": "KwinFocus.focused",
-      "parent": "KwinFocus",
+      "name": "FocusSource.focused",
+      "parent": "FocusSource",
       "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>",
-      "description": "Retrieves the current focused window information. It checks if the last check exceeds 60 seconds; if so, it attempts to reload the KWin script to ensure the connection is active.",
+      "description": "Retrieves the currently focused WindowInfo by querying the internal state. It checks if 60 seconds have passed since the last check; if so, it attempts to verify the script is loaded via KWin and reloads it if necessary.",
       "params": {},
       "returns": "A Result containing the currently focused WindowInfo, or None if nothing is focused",
       "raises": [],
-      "side_effects": "may reload the script by calling KwinFocus.load() if the check interval is exceeded",
+      "side_effects": "May trigger a script reload via KWin if the connection is stale.",
       "calls": [
-        "KwinFocus.call"
+        "KwinFocus.call",
+        "KwinFocus.load"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/kwin.rs#Drop for KwinFocus",
+      "id": "/platform/kwin.rs#Drop",
       "label": "Trait Implementation",
-      "name": "Drop for KwinFocus",
+      "name": "Drop",
       "parent": "KwinFocus",
-      "signature": "impl Drop for KwinFocus",
-      "description": "Ensures proper cleanup when the KwinFocus instance is dropped. It unloads the associated script from KWin and removes the temporary JavaScript file from the filesystem.",
+      "signature": "impl Drop for KwinFocus {",
+      "description": "Ensures proper cleanup when a KwinFocus instance is dropped. It calls KWin to unload the associated focus script and removes the temporary script file from the filesystem.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "unloads the script from KWin and deletes the temporary script file",
+      "side_effects": "Unloads the script from KWin and deletes the local script file.",
       "calls": [
         "KwinFocus.call"
       ],

@@ -6,8 +6,8 @@
       "label": "Class",
       "name": "Config",
       "parent": "",
-      "signature": "pub struct Config { ... }",
-      "description": "Struct that holds all application configuration parameters, including idle limits, project roots, and editor definitions. It dictates how the system identifies active work sessions and manages synchronization behavior.",
+      "signature": "pub struct Config {",
+      "description": "Struct that holds all application settings, including idle_timeout_secs, sample_secs, project_roots, and sync. It serves as the central data model for application behavior, loaded from a TOML file.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,95 +16,196 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::default",
-      "label": "Constructor",
-      "name": "Config::default",
+      "id": "src/config.rs#Config.idle_timeout_secs",
+      "label": "Property",
+      "name": "Config.idle_timeout_secs",
       "parent": "Config",
-      "signature": "impl Default for Config { fn default() -> Self }",
-      "description": "Creates a default instance of Config, setting predefined values for idle timeouts, sample frequencies, and default project roots.",
+      "signature": "pub idle_timeout_secs: u64,",
+      "description": "Stores the number of seconds without keyboard or mouse activity after which the pause counting stops.",
       "params": {},
-      "returns": "a Config struct with default values",
+      "returns": "",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::path",
+      "id": "src/config.rs#Config.sample_secs",
+      "label": "Property",
+      "name": "Config.sample_secs",
+      "parent": "Config",
+      "signature": "pub sample_secs: u64,",
+      "description": "Stores the frequency, in seconds, at which the focused window and idle time are sampled.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.min_switch_secs",
+      "label": "Property",
+      "name": "Config.min_switch_secs",
+      "parent": "Config",
+      "signature": "pub min_switch_secs: u64,",
+      "description": "Stores the minimum time, in seconds, required before switching focus to another project is considered.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.session_gap_secs",
+      "label": "Property",
+      "name": "Config.session_gap_secs",
+      "parent": "Config",
+      "signature": "pub session_gap_secs: u64,",
+      "description": "Stores the time gap in seconds after a project's last block; if returning within this time on the same day, the session continues.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.project_roots",
+      "label": "Property",
+      "name": "Config.project_roots",
+      "parent": "Config",
+      "signature": "pub project_roots: Vec<String>,",
+      "description": "A list of strings representing folders whose direct subfolders are considered projects; tilde expansion is supported.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.dashboard_port",
+      "label": "Property",
+      "name": "Config.dashboard_port",
+      "parent": "Config",
+      "signature": "pub dashboard_port: u16,",
+      "description": "Stores the port number for the history dashboard, with 0 indicating it is turned off.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.editors",
+      "label": "Property",
+      "name": "Config.editors",
+      "parent": "Config",
+      "signature": "pub editors: Vec<Editor>,",
+      "description": "A list of recognized editors, where each editor is defined by its name, window classes, and process names.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.sync",
+      "label": "Property",
+      "name": "Config.sync",
+      "parent": "Config",
+      "signature": "pub sync: SyncSettings,",
+      "description": "Holds the synchronization settings between different machines.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Config.path",
       "label": "Method",
-      "name": "Config::path",
+      "name": "Config.path",
       "parent": "Config",
       "signature": "pub fn path() -> PathBuf",
-      "description": "Calculates and returns the absolute PathBuf where the configuration file is expected to reside, constructing the path within the user's configuration directory.",
+      "description": "Calculates and returns the absolute PathBuf where the application configuration file is expected to reside.",
       "params": {},
-      "returns": "the absolute PathBuf for the configuration file",
+      "returns": "the absolute PathBuf for the config file",
       "raises": [],
       "side_effects": "",
-      "calls": [],
+      "calls": [
+        "dirs::config_dir"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::load",
+      "id": "src/config.rs#Config.load",
       "label": "Method",
-      "name": "Config::load",
+      "name": "Config.load",
       "parent": "Config",
       "signature": "pub fn load() -> Result<Self>",
-      "description": "Loads the configuration from the expected path. If the file does not exist, it gracefully returns a Config instance populated with default values.",
+      "description": "Attempts to load the configuration from the standard path, falling back to the default configuration if the file is not found.",
       "params": {},
       "returns": "the loaded Config struct, or an error if loading fails",
       "raises": [
-        "anyhow::Error when reading or parsing the configuration file"
+        "anyhow::Error when file reading or parsing fails"
       ],
-      "side_effects": "reads from the filesystem",
+      "side_effects": "reads the configuration file from disk",
       "calls": [
-        "Config::load_from"
+        "Config.load_from"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::load_from",
+      "id": "src/config.rs#Config.load_from",
       "label": "Method",
-      "name": "Config::load_from",
+      "name": "Config.load_from",
       "parent": "Config",
       "signature": "pub fn load_from(path: &Path) -> Result<Self>",
-      "description": "Loads configuration settings from a specific provided path. If the path does not exist, it returns a Config instance initialized with default values.",
+      "description": "Loads configuration data from a specific file path. If the provided path does not exist, it returns a Config struct initialized with default values.",
       "params": {
-        "path": "the path from which to load the configuration"
+        "path": "The path to the configuration file"
       },
-      "returns": "the loaded Config struct, or a default Config if the file is missing",
+      "returns": "the loaded Config struct, or the default Config if the file is missing",
       "raises": [
-        "anyhow::Error when reading the file or parsing TOML"
+        "anyhow::Error when reading or parsing the TOML file"
       ],
-      "side_effects": "reads from the filesystem",
+      "side_effects": "reads the configuration file from disk",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::write_default_if_missing",
+      "id": "src/config.rs#Config.write_default_if_missing",
       "label": "Method",
-      "name": "Config::write_default_if_missing",
+      "name": "Config.write_default_if_missing",
       "parent": "Config",
       "signature": "pub fn write_default_if_missing() -> Result<PathBuf>",
-      "description": "Ensures that the configuration directory and file exist at the expected path. If the file is missing, it creates the directory structure and writes the default configuration to the file.",
+      "description": "Ensures that the configuration directory and a default configuration file exist at the standard location. If the file is missing, it writes the default configuration to disk.",
       "params": {},
       "returns": "the path to the configuration file",
       "raises": [
-        "std::io::Error when creating directories or writing the file"
+        "std::io::Error when creating directory or writing file"
       ],
-      "side_effects": "writes to the filesystem (creates directories and file)",
-      "calls": [],
+      "side_effects": "creates directories and writes to the configuration file on disk",
+      "calls": [
+        "std::fs::create_dir_all",
+        "std::fs::write"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::machine",
+      "id": "src/config.rs#Config.machine",
       "label": "Method",
-      "name": "Config::machine",
+      "name": "Config.machine",
       "parent": "Config",
       "signature": "pub fn machine(&self) -> String",
-      "description": "Determines the machine identifier string used for synchronization. If the stored machine name is empty, it calls a default machine name generator; otherwise, it cleans the stored name.",
-      "params": {
-        "self": "the Config instance"
-      },
+      "description": "Returns the machine identifier string used for synchronization. If the stored machine name is empty, it calls a function from sync.rs to generate a default name; otherwise, it cleans the stored name.",
+      "params": {},
       "returns": "the machine identifier string",
       "raises": [],
       "side_effects": "",
@@ -115,16 +216,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::roots",
+      "id": "src/config.rs#Config.roots",
       "label": "Method",
-      "name": "Config::roots",
+      "name": "Config.roots",
       "parent": "Config",
       "signature": "pub fn roots(&self) -> Vec<PathBuf>",
-      "description": "Expands all stored project root paths, resolving any tilde (~) references to the user's home directory, and returns them as a vector of PathBufs.",
-      "params": {
-        "self": "the Config instance"
-      },
-      "returns": "a vector of PathBuf objects representing expanded project root directories",
+      "description": "Expands all stored project root strings, which may contain tilde references, into concrete PathBuf objects.",
+      "params": {},
+      "returns": "a vector of concrete PathBuf objects",
       "raises": [],
       "side_effects": "",
       "calls": [
@@ -133,15 +232,15 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#Config::editor_for",
+      "id": "src/config.rs#Config.editor_for",
       "label": "Method",
-      "name": "Config::editor_for",
+      "name": "Config.editor_for",
       "parent": "Config",
       "signature": "pub fn editor_for(&self, window_class: &str, process_name: &str) -> Option<&Editor>",
-      "description": "Searches the configured list of editors to find a match based on either the provided window class or process name. The comparison is case-insensitive.",
+      "description": "Searches the configured list of editors to find a match. It checks if the provided window class or process name matches any configured editor's criteria, performing case-insensitive comparisons.",
       "params": {
-        "window_class": "the window class string to check",
-        "process_name": "the process name string to check"
+        "window_class": "The window class string to check against",
+        "process_name": "The process name string to check against"
       },
       "returns": "an optional reference to the matching Editor struct",
       "raises": [],
@@ -154,8 +253,8 @@
       "label": "Class",
       "name": "SyncSettings",
       "parent": "",
-      "signature": "pub struct SyncSettings { ... }",
-      "description": "Struct that holds settings related to machine identification and synchronization intervals for multi-machine operation.",
+      "signature": "pub struct SyncSettings {",
+      "description": "Struct that holds settings related to machine synchronization, including the machine's identifier and the synchronization interval.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -164,14 +263,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "src/config.rs#SyncSettings::default",
+      "id": "src/config.rs#SyncSettings.default",
       "label": "Constructor",
-      "name": "SyncSettings::default",
+      "name": "SyncSettings.default",
       "parent": "SyncSettings",
-      "signature": "impl Default for SyncSettings { fn default() -> Self }",
-      "description": "Provides default values for synchronization settings, setting the machine name to empty and the interval to 900 seconds.",
+      "signature": "fn default() -> Self",
+      "description": "Creates a new SyncSettings instance using default values: an empty machine name and an interval of 900 seconds.",
       "params": {},
-      "returns": "a SyncSettings struct with default values",
+      "returns": "a new SyncSettings instance",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -182,10 +281,24 @@
       "label": "Class",
       "name": "Editor",
       "parent": "",
-      "signature": "pub struct Editor { ... }",
-      "description": "Struct that defines criteria used to identify specific editors, based on their window class or process name.",
+      "signature": "pub struct Editor {",
+      "description": "Struct that defines a recognized editor by specifying its name, a list of associated window classes, and a list of associated process names.",
       "params": {},
       "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/config.rs#Editor.default",
+      "label": "Constructor",
+      "name": "Editor.default",
+      "parent": "Editor",
+      "signature": "impl Default for Editor",
+      "description": "Provides default values for an Editor, specifically setting up VS Code as a recognized editor with predefined window classes and process names.",
+      "params": {},
+      "returns": "a default Editor instance",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -197,11 +310,11 @@
       "name": "expand_home",
       "parent": "",
       "signature": "pub fn expand_home(path: &str) -> PathBuf",
-      "description": "Expands tilde (~) references found in a given string path to point to the user's actual home directory, handling both '~' and '~\\'.",
+      "description": "Expands tilde (~) references found in a path string to the user's actual home directory path. It handles both standard '~' and Windows-style '~\\'.",
       "params": {
-        "path": "the string path potentially containing tilde references"
+        "path": "The path string potentially containing tilde references"
       },
-      "returns": "the PathBuf with the tilde expanded",
+      "returns": "a PathBuf with the tilde expanded, or the original path if expansion fails",
       "raises": [],
       "side_effects": "",
       "calls": [

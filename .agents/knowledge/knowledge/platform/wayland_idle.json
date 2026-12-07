@@ -3,29 +3,23 @@
     "name": "WaylandIdle",
     "source_path": "/platform/wayland_idle.rs",
     "doc_path": "/platform/wayland_idle.json",
-    "type": "script"
+    "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component provides a low-level service for monitoring system idle state by interfacing directly with the Wayland compositor using the `ext-idle-notify-v1` protocol. It establishes a connection, binds necessary interfaces like `wl_seat`, and uses a dispatch mechanism to react to `Idled` and `Resumed` events. It maintains the time since the last input, allowing higher-level components to determine user inactivity."
+    "semantic_summary": "This component implements a service layer to monitor the idle state of a desktop environment by interfacing with the Wayland compositor via the `ext-idle-notify-v1` protocol. It tracks the time elapsed since the last user input event, providing a crucial metric for state management. The core logic involves establishing a Wayland connection, binding necessary interfaces, and dispatching events to update an internal shared state protected by a Mutex. This allows other parts of the application to determine user engagement status."
   },
   "graph_nodes": [
-    {
-      "id": "/platform/wayland_idle.rs#WaylandIdle",
-      "label": "Struct",
-      "name": "WaylandIdle",
-      "signature": "pub struct WaylandIdle"
-    },
     {
       "id": "/platform/wayland_idle.rs#Shared",
       "label": "Struct",
       "name": "Shared",
-      "signature": "struct Shared"
+      "signature": "struct Shared { idle_since: Option<Instant> }"
     },
     {
       "id": "/platform/wayland_idle.rs#App",
       "label": "Struct",
       "name": "App",
-      "signature": "struct App"
+      "signature": "struct App { shared: Arc<Mutex<Shared>> }"
     },
     {
       "id": "/platform/wayland_idle.rs#App::event",
@@ -72,12 +66,12 @@
     },
     {
       "source": "/platform/wayland_idle.rs",
-      "target": "/sync.json",
+      "target": "/store.json",
       "relation": "depends_on"
     },
     {
       "source": "/platform/wayland_idle.rs",
-      "target": "/store.json",
+      "target": "/sync.json",
       "relation": "depends_on"
     }
   ],

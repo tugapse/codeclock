@@ -1,72 +1,78 @@
 {
   "component": {
-    "name": "Tracker",
+    "name": "tracker.rs",
     "source_path": "/tracker.rs",
     "doc_path": "/tracker.json",
-    "type": "service"
+    "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "The Tracker component functions as the core state machine for calculating active work time based on streaming system observations. It processes input data like focus changes and input timing to translate raw events into discrete, measurable time blocks for specific projects. It manages state transitions, handling block continuation, termination due to idle timeouts, and project switching logic. It interacts with a Sink to persist and manage these time blocks."
+    "semantic_summary": "This component implements the core state machine for tracking active work sessions based on system observations. It manages session lifecycles, handling context switches, idle timeouts, and suspension gaps to accurately measure time spent on specific projects. It consumes Observation data and interacts with a Sink to record block start and end events, governed by configuration parameters like RESUME_GAP and min_switch."
   },
   "graph_nodes": [
     {
-      "id": "/tracker.rs#Tracker",
-      "label": "Class",
-      "name": "Tracker",
-      "signature": ""
+      "id": "/tracker.rs#RESUME_GAP",
+      "label": "Constant",
+      "name": "RESUME_GAP",
+      "signature": "pub const RESUME_GAP: i64 = 120;"
     },
     {
       "id": "/tracker.rs#Observation",
       "label": "Struct",
       "name": "Observation",
-      "signature": "pub struct Observation { ... }"
+      "signature": "pub struct Observation { pub work: Option<Work>, pub idle_secs: Option<u64>, pub locked: bool, }"
     },
     {
       "id": "/tracker.rs#Work",
       "label": "Struct",
       "name": "Work",
-      "signature": "pub struct Work { ... }"
+      "signature": "pub struct Work { pub project: String, pub editor: String, }"
     },
     {
       "id": "/tracker.rs#Current",
       "label": "Struct",
       "name": "Current",
-      "signature": ""
+      "signature": "struct Current { id: i64, project: String, start: i64, end: i64, }"
     },
     {
       "id": "/tracker.rs#Pending",
       "label": "Struct",
       "name": "Pending",
-      "signature": ""
+      "signature": "struct Pending { project: String, since: i64, }"
+    },
+    {
+      "id": "/tracker.rs#Tracker",
+      "label": "Class",
+      "name": "Tracker",
+      "signature": "pub struct Tracker { idle_timeout: i64, max_gap: i64, min_switch: i64, current: Option<Current>, pending: Option<Pending>, last_tick: Option<i64>, }"
     },
     {
       "id": "/tracker.rs#Tracker::new",
       "label": "Function",
-      "name": "new",
+      "name": "Tracker::new",
       "signature": "pub fn new(idle_timeout_secs: u64, sample_secs: u64) -> Self"
     },
     {
       "id": "/tracker.rs#Tracker::with_min_switch",
       "label": "Function",
-      "name": "with_min_switch",
+      "name": "Tracker::with_min_switch",
       "signature": "pub fn with_min_switch(mut self, secs: u64) -> Self"
     },
     {
       "id": "/tracker.rs#Tracker::current_project",
       "label": "Function",
-      "name": "current_project",
+      "name": "Tracker::current_project",
       "signature": "pub fn current_project(&self) -> Option<&str>"
     },
     {
       "id": "/tracker.rs#Tracker::current_block",
       "label": "Function",
-      "name": "current_block",
+      "name": "Tracker::current_block",
       "signature": "pub fn current_block(&self) -> Option<i64>"
     },
     {
       "id": "/tracker.rs#Tracker::tick",
-      "label": "Function",
-      "name": "tick",
+      "label": "Method",
+      "name": "Tracker::tick",
       "signature": "pub fn tick(&mut self, now: i64, obs: &Observation, sink: &mut dyn Sink) -> Result<()>"
     }
   ],

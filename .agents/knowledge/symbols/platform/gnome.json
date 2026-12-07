@@ -1,0 +1,266 @@
+{
+  "source_path": "/platform/gnome.rs",
+  "symbols": [
+    {
+      "id": "src/platform/gnome.rs#SHELL",
+      "label": "Constant",
+      "name": "SHELL",
+      "parent": "",
+      "signature": "const SHELL: &str = \"org.gnome.Shell\";",
+      "description": "A constant string representing the D-Bus name of the GNOME Shell service.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#PATH",
+      "label": "Constant",
+      "name": "PATH",
+      "parent": "",
+      "signature": "const PATH: &str = \"/io/github/tugapse/Codeclock\";",
+      "description": "A constant string representing the D-Bus interface path for the focus query.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#IFACE",
+      "label": "Constant",
+      "name": "IFACE",
+      "parent": "",
+      "signature": "const IFACE: &str = \"io.github.tugapse.Codeclock.Focus\";",
+      "description": "A constant string representing the D-Bus interface name used for focus queries.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#UUID",
+      "label": "Constant",
+      "name": "UUID",
+      "parent": "",
+      "signature": "pub const UUID: &str = \"codeclock@tugapse.github.io\";",
+      "description": "A constant string representing the unique identifier for the GNOME Shell extension.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#FILES",
+      "label": "Constant",
+      "name": "FILES",
+      "parent": "",
+      "signature": "const FILES: [(&str, &str); 2] = [(\"metadata.json\", include_str!(\"gnome_extension/metadata.json\")), (\"extension.js\", include_str!(\"gnome_extension/extension.js\"))];",
+      "description": "A constant array containing tuples of extension file names and their embedded content.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#GnomeFocus",
+      "label": "Class",
+      "name": "GnomeFocus",
+      "parent": "",
+      "signature": "pub struct GnomeFocus { conn: Connection, x11: Option<X11Focus>, extension: bool }",
+      "description": "Manages the connection to the GNOME Shell D-Bus, handles extension installation, and queries the focused window. It maintains internal state regarding whether the focus data was retrieved via the GNOME extension or the X11 fallback.",
+      "params": {},
+      "returns": "",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#GnomeFocus.connect",
+      "label": "Method",
+      "name": "GnomeFocus.connect",
+      "parent": "GnomeFocus",
+      "signature": "pub fn connect() -> Result<Self>",
+      "description": "Initializes the GnomeFocus instance by establishing a connection to the D-Bus session bus. It verifies that the GNOME Shell service is present and attempts to retrieve focus data via the shell. If the initial shell query fails, it attempts to install and enable the necessary GNOME Shell extension, falling back to X11Focus if necessary.",
+      "params": {},
+      "returns": "an instance of GnomeFocus, or an error if D-Bus connection fails or the shell is not found",
+      "raises": [
+        "anyhow::Error when connecting to the D-Bus session bus",
+        "anyhow::Error when the SHELL service is not found on the session bus"
+      ],
+      "side_effects": "connects to the D-Bus session bus; potentially installs and enables the GNOME Shell extension via external processes",
+      "calls": [
+        "X11Focus.connect",
+        "install_extension"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#GnomeFocus.ask_shell",
+      "label": "Method",
+      "name": "GnomeFocus.ask_shell",
+      "parent": "GnomeFocus",
+      "signature": "fn ask_shell(&mut self) -> Result<Option<WindowInfo>>",
+      "description": "Calls the D-Bus method on the GNOME Shell service to retrieve the current focused window's title, class, and PID. It deserializes the reply body into a tuple and converts it into a WindowInfo structure.",
+      "params": {},
+      "returns": "an Option<WindowInfo> containing the focused window details, or an error if the D-Bus call fails",
+      "raises": [
+        "anyhow::Error when calling the D-Bus method"
+      ],
+      "side_effects": "communicates over the D-Bus system bus",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#window_from",
+      "label": "Function",
+      "name": "window_from",
+      "parent": "",
+      "signature": "fn window_from(title: String, class: String, pid: u32) -> Option<WindowInfo>",
+      "description": "Constructs a WindowInfo instance from raw title, class, and PID strings/integers. It returns None if both the title and class strings are empty.",
+      "params": {
+        "title": "The window title string",
+        "class": "The window class string",
+        "pid": "The process ID"
+      },
+      "returns": "an Option<WindowInfo>",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#FocusSource.name",
+      "label": "Method",
+      "name": "FocusSource.name",
+      "parent": "",
+      "signature": "fn name(&self) -> &'static str",
+      "description": "Returns a string identifying the focus source. It returns \"gnome\" if the extension is known to be loaded, otherwise it returns \"gnome (extension not loaded, x11)\".",
+      "params": {},
+      "returns": "a static string slice identifying the source",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#FocusSource.focused",
+      "label": "Method",
+      "name": "FocusSource.focused",
+      "parent": "",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>",
+      "description": "Attempts to retrieve the focused window information. It first tries to call the D-Bus method via ask_shell(). If successful, it sets the internal extension flag to true. If the call fails, it sets the flag to false and attempts to retrieve focus information using the internal X11Focus implementation as a fallback. It logs warnings about the extension state changes.",
+      "params": {},
+      "returns": "an Option<WindowInfo> retrieved from either the GNOME extension or the X11 fallback, or an error",
+      "raises": [
+        "anyhow::Error if the D-Bus call fails"
+      ],
+      "side_effects": "mutates the internal 'extension' state; potentially calls X11Focus.focused()",
+      "calls": [
+        "GnomeFocus.ask_shell",
+        "X11Focus.focused"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#extension_dir",
+      "label": "Function",
+      "name": "extension_dir",
+      "parent": "",
+      "signature": "fn extension_dir() -> Result<PathBuf>",
+      "description": "Determines the required directory path for the GNOME extension files. It constructs this path by joining the user's data directory with the UUID.",
+      "params": {},
+      "returns": "a PathBuf pointing to the extension directory, or an error if the data directory cannot be found",
+      "raises": [
+        "anyhow::Error if the user data directory is unavailable"
+      ],
+      "side_effects": "reads the user's data directory from the environment",
+      "calls": [
+        "dirs::data_dir"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#install_extension",
+      "label": "Function",
+      "name": "install_extension",
+      "parent": "",
+      "signature": "pub fn install_extension() -> Result<bool>",
+      "description": "Writes the necessary metadata and JavaScript files for the GNOME extension into the appropriate directory. It checks if the files need writing and then queries gsettings to ensure the extension UUID is listed as enabled. It returns true if any file was written or if the extension was enabled via gsettings.",
+      "params": {},
+      "returns": "a boolean indicating if any changes were made to the extension files or settings",
+      "raises": [
+        "anyhow::Error if directory creation or file writing fails",
+        "anyhow::Error if gsettings commands fail"
+      ],
+      "side_effects": "writes files to the user's data directory; executes external 'gsettings' commands; logs warnings if user extensions are disabled",
+      "calls": [
+        "extension_dir",
+        "gsettings",
+        "parse_strv",
+        "format_strv"
+      ],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#gsettings",
+      "label": "Function",
+      "name": "gsettings",
+      "parent": "",
+      "signature": "fn gsettings(args: &[&str]) -> Result<String>",
+      "description": "Executes the external 'gsettings' command with the provided arguments. It returns the standard output if the command succeeds, or an error detailing the failure and stderr output if it fails.",
+      "params": {
+        "args": "A slice of string slices representing the arguments to pass to gsettings"
+      },
+      "returns": "the string output from the gsettings command",
+      "raises": [
+        "anyhow::Error if the gsettings command fails to execute or returns a non-zero status"
+      ],
+      "side_effects": "executes an external process ('gsettings')",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#parse_strv",
+      "label": "Function",
+      "name": "parse_strv",
+      "parent": "",
+      "signature": "fn parse_strv(s: &str) -> Vec<String>",
+      "description": "Parses a string representation of a GVariant string array, typically output by gsettings. It splits the string by single quotes and collects the elements.",
+      "params": {
+        "s": "The string containing the GVariant array representation"
+      },
+      "returns": "a vector of strings representing the array elements",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    },
+    {
+      "id": "src/platform/gnome.rs#format_strv",
+      "label": "Function",
+      "name": "format_strv",
+      "parent": "",
+      "signature": "fn format_strv(items: &[String]) -> String",
+      "description": "Formats a vector of strings into the specific string representation expected by gsettings for an array, enclosed in brackets and quoted.",
+      "params": {
+        "items": "A slice of strings to be formatted"
+      },
+      "returns": "a string formatted as a GVariant array",
+      "raises": [],
+      "side_effects": "",
+      "calls": [],
+      "docstring_drift": ""
+    }
+  ]
+}

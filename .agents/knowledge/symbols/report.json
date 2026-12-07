@@ -2,60 +2,60 @@
   "source_path": "/report.rs",
   "symbols": [
     {
-      "id": "/report.rs#fmt_dur",
+      "id": "src/report.rs#fmt_dur",
       "label": "Function",
       "name": "fmt_dur",
       "parent": "",
       "signature": "pub fn fmt_dur(secs: i64) -> String",
-      "description": "Converts a duration provided in seconds into a human-readable string format. It calculates the total minutes and then determines the hours and remaining minutes for display.",
+      "description": "Converts a duration provided in seconds into a human-readable string format. It calculates the total minutes and then separates hours and remaining minutes for display.",
       "params": {
         "secs": "The duration in seconds to format"
       },
-      "returns": "A string representing the duration, e.g., \"2h 14m\" or \"14m\".",
+      "returns": "A string representing the duration (e.g., \"2h 14m\", \"14m\").",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/report.rs#start_of_today",
+      "id": "src/report.rs#start_of_today",
       "label": "Function",
       "name": "start_of_today",
       "parent": "",
       "signature": "pub fn start_of_today() -> i64",
-      "description": "Calculates and returns the Unix timestamp corresponding to midnight at the beginning of the current local day. It achieves this by taking the current date and setting the time to the minimum possible time.",
+      "description": "Calculates and returns the Unix timestamp corresponding to midnight at the start of the current local day. It uses the local time to determine the date and then calls local_ts to get the timestamp.",
       "params": {},
-      "returns": "The Unix timestamp (i64) for the start of the current day.",
+      "returns": "The Unix timestamp (i64) for the start of today.",
       "raises": [],
-      "side_effects": "Interacts with the system clock to retrieve the current local date.",
+      "side_effects": "Reads the current local system time via Local::now()",
       "calls": [
         "local_ts"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/report.rs#start_of_week",
+      "id": "src/report.rs#start_of_week",
       "label": "Function",
       "name": "start_of_week",
       "parent": "",
       "signature": "pub fn start_of_week() -> i64",
-      "description": "Calculates and returns the Unix timestamp corresponding to midnight on the preceding Monday of the current week. It determines the current day's offset from Monday and subtracts that duration from today's date.",
+      "description": "Calculates and returns the Unix timestamp corresponding to midnight on the preceding Monday of the current week. It determines the current date, calculates the date of the preceding Monday, and then converts that date to a timestamp.",
       "params": {},
-      "returns": "The Unix timestamp (i64) for the start of the current week (Monday).",
+      "returns": "The Unix timestamp (i64) for the start of the week (Monday).",
       "raises": [],
-      "side_effects": "Interacts with the system clock to retrieve the current local date.",
+      "side_effects": "Reads the current local system time via Local::now()",
       "calls": [
         "local_ts"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/report.rs#local_ts",
+      "id": "src/report.rs#local_ts",
       "label": "Function",
       "name": "local_ts",
       "parent": "",
       "signature": "fn local_ts(dt: chrono::NaiveDateTime) -> i64",
-      "description": "Converts a given NaiveDateTime structure into a Unix timestamp (i64). It attempts to convert the time using the local timezone; if this fails, it falls back to using the UTC timestamp for the same time.",
+      "description": "Converts a NaiveDateTime structure into a Unix timestamp (i64). It first attempts to interpret the naive datetime in the local timezone; if this fails, it falls back to using the UTC timestamp.",
       "params": {
         "dt": "The NaiveDateTime to convert"
       },
@@ -66,16 +66,16 @@
       "docstring_drift": ""
     },
     {
-      "id": "/report.rs#now",
+      "id": "src/report.rs#now",
       "label": "Function",
       "name": "now",
       "parent": "",
       "signature": "pub fn now() -> i64",
-      "description": "Retrieves and returns the current Unix timestamp based on the local system time.",
+      "description": "Retrieves and returns the current Unix timestamp based on the local system time. This function interacts with the system clock.",
       "params": {},
       "returns": "The current Unix timestamp (i64).",
       "raises": [],
-      "side_effects": "Interacts with the system clock to retrieve the current time.",
+      "side_effects": "Reads the current local system time via Local::now()",
       "calls": [],
       "docstring_drift": ""
     }

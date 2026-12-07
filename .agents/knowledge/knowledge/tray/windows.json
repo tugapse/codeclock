@@ -6,20 +6,26 @@
     "type": "script"
   },
   "vector_memory": {
-    "semantic_summary": "This component implements the system tray functionality specifically for the Windows OS, managing the icon's lifecycle via a dedicated thread and Windows API calls. It handles user interactions by displaying context menus populated with application state data. It acts as the Windows-specific service layer for tray management, integrating with core state via CodeclockTray and utilizing report formatting for tooltips."
+    "semantic_summary": "This component implements the platform-specific system tray icon functionality for Windows, managing the icon's lifecycle via a dedicated background thread and Windows message loop. It interfaces with the core application state, allowing external components to dynamically update the icon's appearance (playing/paused state) and display context menus. It relies heavily on Windows API calls for window management, notification area interaction, and thread synchronization."
   },
   "graph_nodes": [
     {
       "id": "/tray/windows.rs#Handle",
       "label": "Class",
       "name": "Handle",
-      "signature": "pub struct Handle"
+      "signature": ""
     },
     {
       "id": "/tray/windows.rs#CodeclockTray",
       "label": "Class",
       "name": "CodeclockTray",
-      "signature": "impl CodeclockTray"
+      "signature": ""
+    },
+    {
+      "id": "/tray/windows.rs#Tray",
+      "label": "Struct",
+      "name": "Tray",
+      "signature": ""
     },
     {
       "id": "/tray/windows.rs#lock",
@@ -85,12 +91,22 @@
   "graph_edges": [
     {
       "source": "/tray/windows.rs",
-      "target": "/tray/tray.rs",
+      "target": "/tray/windows.json",
       "relation": "imports"
     },
     {
       "source": "/tray/windows.rs",
-      "target": "/report/report.rs",
+      "target": "/tray.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/tray/windows.rs",
+      "target": "/project.json",
+      "relation": "imports"
+    },
+    {
+      "source": "/tray/windows.rs",
+      "target": "/report.json",
       "relation": "imports"
     }
   ],

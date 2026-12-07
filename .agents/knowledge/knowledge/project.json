@@ -3,65 +3,71 @@
     "name": "Projects",
     "source_path": "/project.rs",
     "doc_path": "/project.json",
-    "type": "script"
+    "type": "service"
   },
   "vector_memory": {
-    "semantic_summary": "This component manages the identification and mapping of development projects within a filesystem structure. It scans configured root directories to build a map linking folder names to canonical project names, often derived from Git repository metadata. It provides APIs to determine the project associated with a given file path or window title, serving as a core context-awareness service for the application."
+    "semantic_summary": "This component manages the identification and mapping of software projects based on file system structure and application context. It scans configured root directories to build a map from folder names to canonical project names, which are derived from Git repository origins. It provides methods to resolve a project name given a file path or a window title, serving as a critical context resolution service."
   },
   "graph_nodes": [
     {
       "id": "/project.rs#Projects",
-      "label": "Struct",
+      "label": "Class",
       "name": "Projects",
-      "signature": "#[derive(Debug, Clone, Default)] pub struct Projects { roots: Vec<PathBuf>, folders: BTreeMap<String, String> }"
+      "signature": "struct Projects"
     },
     {
       "id": "/project.rs#Projects::scan",
       "label": "Function",
       "name": "scan",
-      "signature": "pub fn scan(roots: &[PathBuf]) -> Self"
+      "signature": "fn scan(roots: &[PathBuf]) -> Self"
+    },
+    {
+      "id": "/project.rs#Projects::from_names",
+      "label": "Function",
+      "name": "from_names",
+      "signature": "fn from_names(names: &[&str]) -> Self"
     },
     {
       "id": "/project.rs#Projects::len",
-      "label": "Function",
+      "label": "Method",
       "name": "len",
-      "signature": "pub fn len(&self) -> usize"
+      "signature": "fn len(&self) -> usize"
     },
     {
       "id": "/project.rs#Projects::names",
-      "label": "Function",
+      "label": "Method",
       "name": "names",
-      "signature": "pub fn names(&self) -> Vec<String>"
+      "signature": "fn names(&self) -> Vec<String>"
     },
     {
       "id": "/project.rs#Projects::renamed",
-      "label": "Function",
+      "label": "Method",
       "name": "renamed",
-      "signature": "pub fn renamed(&self) -> Vec<(String, String)>"
+      "signature": "fn renamed(&self) -> Vec<(String, String)>"
     },
     {
       "id": "/project.rs#Projects::in_title",
-      "label": "Function",
+      "label": "Method",
       "name": "in_title",
-      "signature": "pub fn in_title(&self, title: &str) -> Option<String>"
+      "signature": "fn in_title(self, title: &str) -> Option<String>"
     },
     {
       "id": "/project.rs#Projects::of_path",
-      "label": "Function",
+      "label": "Method",
       "name": "of_path",
-      "signature": "pub fn of_path(&self, path: &Path) -> Option<String>"
+      "signature": "fn of_path(self, path: &Path) -> Option<String>"
     },
     {
       "id": "/project.rs#Projects::detect",
-      "label": "Function",
+      "label": "Method",
       "name": "detect",
-      "signature": "pub fn detect(&self, title: &str, cwd: Option<&Path>) -> Option<String>"
+      "signature": "fn detect(self, title: &str, cwd: Option<&Path>) -> Option<String>"
     },
     {
       "id": "/project.rs#repo_name",
       "label": "Function",
       "name": "repo_name",
-      "signature": "pub fn repo_name(dir: &Path) -> Option<String>"
+      "signature": "fn repo_name(dir: &Path) -> Option<String>"
     },
     {
       "id": "/project.rs#remote_urls",
@@ -93,8 +99,8 @@
     "environment_variables": [],
     "external_dependencies": [
       "std::collections::BTreeMap",
-      "std::path::Path",
-      "std::path::PathBuf"
+      "std::path::{Path, PathBuf}",
+      "std::fs"
     ],
     "has_side_effects": true
   }

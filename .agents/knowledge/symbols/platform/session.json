@@ -2,12 +2,12 @@
   "source_path": "/platform/session.rs",
   "symbols": [
     {
-      "id": "/platform/session.rs#IdleMethod",
+      "id": "src/platform/session.rs#IdleMethod",
       "label": "Enum",
       "name": "IdleMethod",
       "parent": "",
       "signature": "enum IdleMethod { Mutter, ScreenSaver, Wayland, Logind, }",
-      "description": "Enumerates the various system services that can provide idle time information, establishing a prioritized order for checking.",
+      "description": "Enumerates the various D-Bus sources that can provide idle time information for a user session.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -16,60 +16,62 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session",
+      "id": "src/platform/session.rs#Session",
       "label": "Class",
       "name": "Session",
       "parent": "",
-      "signature": "pub struct Session { bus: Option<Connection>, system: Connection, wayland: Option<WaylandIdle>, method: Option<IdleMethod> }",
-      "description": "Service that abstracts interactions with various desktop environment protocols (GNOME, Xfce, Wayland, systemd-logind) to determine the current idle time and lock status of a user's graphical session.",
+      "signature": "pub struct Session { bus: Option<Connection>, system: Connection, wayland: Option<WaylandIdle>, method: Option<IdleMethod>, }",
+      "description": "Service that monitors the idle time and lock status of a user's graphical session by querying various D-Bus services. It encapsulates connections to both the session and system D-Bus buses to provide a unified view of system activity.",
       "params": {},
       "returns": "",
       "raises": [],
-      "side_effects": "",
+      "side_effects": "Establishes and maintains connections to D-Bus buses.",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.connect",
+      "id": "src/platform/session.rs#Session.connect",
       "label": "Method",
       "name": "Session.connect",
       "parent": "Session",
       "signature": "pub fn connect() -> Result<Self>",
-      "description": "Establishes connections to the session and system D-Bus buses, initializing the Session structure. It attempts to connect to the session bus, the system bus, and initializes the WaylandIdle component if available.",
+      "description": "Establishes connections to the session and system D-Bus buses, initializing the session monitor. It attempts to initialize the WaylandIdle component, logging a debug message if it fails.",
       "params": {},
-      "returns": "a Result containing the initialized Session instance",
+      "returns": "A Result containing the initialized Session instance",
       "raises": [
         "anyhow::Error when connecting to the system bus"
       ],
-      "side_effects": "Establishes connections to the session and system D-Bus buses",
-      "calls": [],
+      "side_effects": "Establishes connections to the session and system D-Bus buses.",
+      "calls": [
+        "WaylandIdle::connect"
+      ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.idle_method",
+      "id": "src/platform/session.rs#Session.idle_method",
       "label": "Method",
       "name": "Session.idle_method",
       "parent": "Session",
       "signature": "pub fn idle_method(&self) -> &'static str",
-      "description": "Returns a static string identifying the D-Bus source that is currently providing the idle time measurement, based on the last successful query.",
+      "description": "Returns a static string identifying which D-Bus source was successfully used to determine the idle time. It returns \"none\" if no source has been successfully queried yet.",
       "params": {},
-      "returns": "a string slice identifying the source ('mutter', 'screensaver', 'wayland', 'logind', or 'none')",
+      "returns": "A static string representing the active idle source (\"mutter\", \"screensaver\", \"wayland\", or \"logind\")",
       "raises": [],
       "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.idle_secs",
+      "id": "src/platform/session.rs#Session.idle_secs",
       "label": "Method",
       "name": "Session.idle_secs",
       "parent": "Session",
       "signature": "pub fn idle_secs(&mut self) -> Option<u64>",
-      "description": "Iterates through prioritized idle sources (Mutter, ScreenSaver, Wayland, Logind) to find the idle time in seconds. If a source provides a value, it sets the internal method state and returns the value; if all fail, it resets the state and returns None.",
+      "description": "Iterates through a prioritized list of idle sources (Mutter -> ScreenSaver -> Wayland -> Logind) to find the idle time in seconds. If a source successfully returns a value, it sets the internal method tracker and returns the value; otherwise, it resets the tracker and returns None.",
       "params": {},
-      "returns": "the idle time in seconds as u64, or None if no source provides a value",
+      "returns": "The idle time in seconds as an Option<u64>, or None if no source answers.",
       "raises": [],
-      "side_effects": "Mutates the internal `self.method` state based on the successful source",
+      "side_effects": "Mutates the internal `method` state upon successful query.",
       "calls": [
         "Session.mutter_idle",
         "Session.screensaver_idle",
@@ -79,14 +81,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.mutter_idle",
+      "id": "src/platform/session.rs#Session.mutter_idle",
       "label": "Method",
       "name": "Session.mutter_idle",
       "parent": "Session",
       "signature": "fn mutter_idle(&self) -> Result<u64>",
-      "description": "Queries the GNOME Mutter D-Bus service to retrieve the idle time in milliseconds, converting the result to seconds.",
+      "description": "Queries the GNOME Mutter IdleMonitor service on the session bus to retrieve the idle time in milliseconds, which is then converted to seconds.",
       "params": {},
-      "returns": "the idle time in seconds as u64, or an error if the session bus is unavailable or the call fails",
+      "returns": "The idle time in seconds as a Result<u64>",
       "raises": [
         "anyhow::Error when the session bus is unavailable"
       ],
@@ -95,14 +97,14 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.screensaver_idle",
+      "id": "src/platform/session.rs#Session.screensaver_idle",
       "label": "Method",
       "name": "Session.screensaver_idle",
       "parent": "Session",
       "signature": "fn screensaver_idle(&self) -> Result<u64>",
-      "description": "Queries the Freedesktop ScreenSaver D-Bus service to retrieve the session idle time in seconds.",
+      "description": "Queries the freedesktop.ScreenSaver service on the session bus to get the session idle time in seconds.",
       "params": {},
-      "returns": "the idle time in seconds as u64, or an error if the session bus is unavailable or the call fails",
+      "returns": "The idle time in seconds as a Result<u64>",
       "raises": [
         "anyhow::Error when the session bus is unavailable"
       ],
@@ -111,53 +113,52 @@
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.logind_idle",
+      "id": "src/platform/session.rs#Session.logind_idle",
       "label": "Method",
       "name": "Session.logind_idle",
       "parent": "Session",
       "signature": "fn logind_idle(&self) -> Result<u64>",
-      "description": "Calculates the idle time by checking the 'IdleHint' property on the user session proxy. If the hint is true, it calculates the difference between the current time and the 'IdleSinceHint' property.",
+      "description": "Checks the logind service to determine idle time. It returns 0 if the IdleHint property is false, otherwise, it calculates the duration between the current time and the IdleSinceHint property.",
       "params": {},
-      "returns": "the idle time in seconds as u64, or an error if the session proxy cannot be obtained or properties fail to load",
+      "returns": "The idle time in seconds as a Result<u64>",
       "raises": [
-        "anyhow::Error when obtaining the session proxy",
-        "anyhow::Error when reading properties from the session proxy"
+        "anyhow::Error when accessing properties on the session proxy"
       ],
-      "side_effects": "Reads properties from the system D-Bus session proxy",
+      "side_effects": "Reads system time and queries the logind service.",
       "calls": [
         "Session.session_proxy"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.locked",
+      "id": "src/platform/session.rs#Session.locked",
       "label": "Method",
       "name": "Session.locked",
       "parent": "Session",
       "signature": "pub fn locked(&self) -> bool",
-      "description": "Queries the system session via D-Bus to determine if the user's graphical session is currently locked. It defaults to false if the query fails.",
+      "description": "Checks the logind service to determine if the user's graphical session is currently locked. It returns true if the LockedHint property is true, or false if the property cannot be retrieved.",
       "params": {},
-      "returns": "true if the session is locked, false otherwise",
+      "returns": "A boolean indicating if the session is locked",
       "raises": [],
-      "side_effects": "Reads properties from the system D-Bus session proxy",
+      "side_effects": "",
       "calls": [
         "Session.session_proxy"
       ],
       "docstring_drift": ""
     },
     {
-      "id": "/platform/session.rs#Session.session_proxy",
+      "id": "src/platform/session.rs#Session.session_proxy",
       "label": "Method",
       "name": "Session.session_proxy",
       "parent": "Session",
       "signature": "fn session_proxy(&self) -> Result<Proxy<'_>>",
-      "description": "Obtains a D-Bus Proxy object representing the current user's session by first querying the 'Display' property of the 'user/self' interface on the system bus.",
+      "description": "Retrieves a proxy object for the current user's session via the system D-Bus bus. It first queries the 'user/self' path to find the session's specific object path.",
       "params": {},
-      "returns": "a Result containing the D-Bus Proxy for the session",
+      "returns": "A Result containing the Proxy object for the session",
       "raises": [
         "anyhow::Error when connecting to the system bus or retrieving properties"
       ],
-      "side_effects": "Performs IPC calls to the system D-Bus",
+      "side_effects": "",
       "calls": [],
       "docstring_drift": ""
     }

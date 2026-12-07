@@ -3,27 +3,28 @@
 | :--- | :--- |
 | KwinFocus | /platform/kwin.rs |
 
-This component is responsible for monitoring the active window focus within a KDE Plasma environment using the KWin window manager. Since Wayland restricts direct querying of the active window, this module implements a solution by injecting a custom JavaScript script into KWin. This script then communicates focus changes back to the running application via D-Bus.
+This component is responsible for monitoring the currently focused window within a KDE Plasma environment (both Wayland and X11) by interacting directly with the KWin window manager via D-Bus. It achieves this by injecting a custom JavaScript script into KWin, which then reports focus changes back to the application via a dedicated D-Bus interface.
 
-It serves as a critical service layer within the application architecture, acting as a specialized input source. It interfaces with the underlying operating system's window management system (KWin) to provide real-time focus data, which is then exposed through the `FocusSource` trait for consumption by other parts of the application, such as the logic found in [sync.rs](/sync.md).
+It serves as the primary input mechanism for tracking window focus, fitting into the application's service layer. It abstracts the complex, platform-specific details of window management, allowing higher-level components like [FocusSource](/platform/kwin.md) to reliably retrieve the active window's metadata, which is then processed by the application logic.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
-| `KwinFocus` | Struct | Manages the connection to KWin via D-Bus and holds the state of the focused window. |
-| `KwinFocus::connect()` | Function | Establishes the D-Bus session connection, registers the focus interface, and loads the necessary KWin script. Returns `Result<Self>`. |
-| `KwinFocus::focused()` | Method | Retrieves the current `WindowInfo` by checking the internal state, reloading the script if the connection appears stale. |
-| `FocusIface` | Struct | Implements the D-Bus interface exposed to KWin, receiving focus updates from the injected script. |
+| `KwinFocus` | Struct | Manages the D-Bus connection and script lifecycle to track window focus. |
+| `KwinFocus::connect()` | Function | Establishes the D-Bus session connection, registers the focus interface, and loads the necessary KWin script. |
+| `KwinFocus::focused()` | Method | Retrieves the currently focused `WindowInfo` by querying the internal state, handling script reloading if the connection is lost. |
+| `FocusIface` | Struct | Implements the D-Bus interface that KWin calls to report focus updates. |
+| `FocusIface::update()` | Method | Receives focus change notifications from KWin, validates the sender, and updates the internal state. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The primary logic involves establishing a D-Bus connection on the session bus, exposing a `FocusIface` that listens for `update` calls from KWin. The `load` method generates and writes a JavaScript script containing D-Bus communication logic, which is then loaded and executed by KWin. The `focused` method periodically checks the internal state, ensuring the script remains active by periodically verifying its loaded status.
-- **Side Effects:** The code interacts heavily with the network (D-Bus communication), reads/writes to the filesystem (writing the JavaScript script to `std::env::temp_dir()`), and spawns processes implicitly via D-Bus calls.
-- **Error Handling:** Uses `anyhow::Result` extensively. Specific errors include failures during D-Bus connection establishment, KWin refusing the loaded script, and failures during the initial script loading sequence. The `Drop` implementation ensures the script is unloaded and the temporary file is removed upon object destruction.
+- **Core Logic:** The component establishes a D-Bus service on a specific path (`/focus`) and implements the `FocusIface`. It then dynamically generates and loads a JavaScript script into KWin, which listens to window activation events. The `KwinFocus` struct manages the state, ensuring that only updates originating from KWin itself are accepted.
+- **Side Effects:** Reads/writes to the filesystem (to save the generated JavaScript script to a temporary location), interacts with the network (via D-Bus communication), and mutates internal state (`State`).
+- **Error Handling:** Uses `anyhow::Result` extensively. It handles connection failures during D-Bus setup, checks for KWin's ownership on the session bus, and implements fallback logic in `focused()` to reload the script if it detects the script has been unloaded by KWin.
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
 - None
 
 **Module Dependencies:**
-- **Standard/External:** `std::path::PathBuf`, `std::sync::{Arc, Mutex}`, `std::time::{Duration, Instant}`, `anyhow`, `zbus`, `serde`.
-- **Internal:** [sync.rs](/sync.md)
+- **Standard/External:** `std::path::PathBuf`, `std::sync::{Arc, Mutex}`, `std::time::{Duration, Instant}`, `anyhow`, `zbus`
+- **Internal:** [FocusSource](/platform/kwin.md), [WindowInfo](/platform/kwin.md)

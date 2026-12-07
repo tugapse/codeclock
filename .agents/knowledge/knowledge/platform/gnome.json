@@ -1,0 +1,112 @@
+{
+  "component": {
+    "name": "GnomeFocus",
+    "source_path": "/platform/gnome.rs",
+    "doc_path": "/platform/gnome.json",
+    "type": "script"
+  },
+  "vector_memory": {
+    "semantic_summary": "This component implements the FocusSource trait to detect the focused window specifically within a GNOME Shell environment (GNOME 45+). It achieves this by interacting with a GNOME Shell D-Bus extension, which is installed and managed by the component itself. It provides a fallback mechanism to an X11Focus implementation if the D-Bus connection or extension fails, ensuring robust window focus retrieval across different display server configurations."
+  },
+  "graph_nodes": [
+    {
+      "id": "/platform/gnome.rs#GnomeFocus",
+      "label": "Struct",
+      "name": "GnomeFocus",
+      "signature": ""
+    },
+    {
+      "id": "/platform/gnome.rs#connect",
+      "label": "Function",
+      "name": "connect",
+      "signature": "pub fn connect() -> Result<Self>"
+    },
+    {
+      "id": "/platform/gnome.rs#ask_shell",
+      "label": "Method",
+      "name": "ask_shell",
+      "signature": "fn ask_shell(&mut self) -> Result<Option<WindowInfo>>"
+    },
+    {
+      "id": "/platform/gnome.rs#window_from",
+      "label": "Function",
+      "name": "window_from",
+      "signature": "fn window_from(title: String, class: String, pid: u32) -> Option<WindowInfo>"
+    },
+    {
+      "id": "/platform/gnome.rs#FocusSource",
+      "label": "Trait",
+      "name": "FocusSource",
+      "signature": ""
+    },
+    {
+      "id": "/platform/gnome.rs#name",
+      "label": "Method",
+      "name": "name",
+      "signature": "fn name(&self) -> &'static str"
+    },
+    {
+      "id": "/platform/gnome.rs#focused",
+      "label": "Method",
+      "name": "focused",
+      "signature": "fn focused(&mut self) -> Result<Option<WindowInfo>>"
+    },
+    {
+      "id": "/platform/gnome.rs#extension_dir",
+      "label": "Function",
+      "name": "extension_dir",
+      "signature": "fn extension_dir() -> Result<PathBuf>"
+    },
+    {
+      "id": "/platform/gnome.rs#install_extension",
+      "label": "Function",
+      "name": "install_extension",
+      "signature": "pub fn install_extension() -> Result<bool>"
+    },
+    {
+      "id": "/platform/gnome.rs#gsettings",
+      "label": "Function",
+      "name": "gsettings",
+      "signature": "fn gsettings(args: &[&str]) -> Result<String>"
+    },
+    {
+      "id": "/platform/gnome.rs#parse_strv",
+      "label": "Function",
+      "name": "parse_strv",
+      "signature": "fn parse_strv(s: &str) -> Vec<String>"
+    },
+    {
+      "id": "/platform/gnome.rs#format_strv",
+      "label": "Function",
+      "name": "format_strv",
+      "signature": "fn format_strv(items: &[String]) -> String"
+    }
+  ],
+  "graph_edges": [
+    {
+      "source": "/platform/gnome.rs",
+      "target": "/platform/x11.rs",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/platform/gnome.rs",
+      "target": "/platform/focus_source.rs",
+      "relation": "depends_on"
+    },
+    {
+      "source": "/platform/gnome.rs",
+      "target": "/platform/window_info.rs",
+      "relation": "depends_on"
+    }
+  ],
+  "metadata": {
+    "environment_variables": [],
+    "external_dependencies": [
+      "anyhow",
+      "zbus",
+      "dirs",
+      "std::process::Command"
+    ],
+    "has_side_effects": true
+  }
+}

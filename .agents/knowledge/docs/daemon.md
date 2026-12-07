@@ -3,28 +3,28 @@
 | :--- | :--- |
 | **Daemon** | [src/daemon.rs](/src/daemon.rs) |
 
-This component serves as the core background service responsible for monitoring the user's desktop activity. Its primary responsibility is to sample the current state—including focused windows, active projects, and system idle status—and translate this raw data into structured observations. It continuously runs a loop to capture these snapshots, applying configured rules to track time spent in specific contexts.
+This component serves as the primary background service responsible for monitoring the user's desktop activity. Its core responsibility is to periodically sample the current state of the system—including the active window, editor, and project context—and translate this raw data into structured observations. It manages the continuous loop that drives the entire application's tracking functionality.
 
-The `Daemon` acts as the central processing engine for the application. It orchestrates interactions between several subsystems: it uses [config.md](/config.md) for operational parameters, relies on [tracker.md](/tracker.md) to process the sampled data, updates the persistent state managed by [store.md](/store.md), and interfaces with [web.md](/web.md) to expose status via a dashboard. It also manages the system tray via [tray.rs](/tray.rs) for user visibility.
+The `Daemon` acts as the central orchestrator, integrating several other services. It initializes the `Sampler` to gather data, interacts with the `Store` to persist results, and manages the `Tracker` to calculate time spent. It also handles spawning the optional `web` dashboard and the system tray interface via [tray.rs](/tray.md), fitting into the application architecture as the main persistent service layer.
 
 ## 2. Public API & Interfaces
 | Entity | Type | Description |
 | :--- | :--- | :--- |
-| `Sampler` | Struct | Holds the necessary state (configuration, projects, focus source, session) to perform desktop sampling. |
-| `Sample` | Struct | Represents a single snapshot of the desktop state, containing window information, editor context, and the resulting `Observation`. |
+| `Sampler` | Struct | Holds configuration and state necessary for sampling the desktop environment. |
+| `Sample` | Struct | Represents a single snapshot of the desktop state, containing window, editor, and project information. |
 | `Sampler::new()` | Function | Constructs a new `Sampler` instance, initializing project scanning and attempting to connect to the D-Bus session. |
-| `Sampler::sample()` | Method | Executes the sampling logic, returning a `Sample` struct reflecting the current system state. |
-| `run()` | Function | The main entry point for the daemon, initializing all subsystems (store, tracker, web server, tray icon) and entering the main monitoring loop. |
+| `Sampler::sample()` | Method | Executes one cycle of desktop state sampling, returning a `Sample` struct. |
+| `run()` | Function | The main entry point for the daemon, setting up all subsystems (store, tracker, web, tray) and entering the main monitoring loop. |
 
 ## 3. Implementation Details & Side Effects
-- **Core Logic:** The `Sampler::sample` method periodically checks for updates to project folders and the focused window. It aggregates data from the focus source, checks the system session for idle/locked status, and uses the configured project detection logic to build an `Observation` containing the active `Work` context. The `run` function maintains a continuous loop, calling `sampler.sample()`, feeding the result into `tracker.tick()`, and updating the shared state via `SharedLive`.
-- **Side Effects:** The code interacts with the filesystem (opening/writing to the store database), communicates over the network (starting the web dashboard), interacts with the operating system (registering the system tray icon, detecting focus), and uses system signals (`SIGTERM`, `SIGINT`) for graceful shutdown.
-- **Error Handling:** The `run` function handles potential errors during store opening and web server startup by logging warnings and continuing or returning an error. The `Sampler` handles focus source failures by logging a warning and setting `self.focus = None`, allowing reconnection on the next cycle.
+- **Core Logic:** The `Sampler::sample` method periodically checks for updates to project folders and the focused window. It uses the `Session` object to determine system idle time and lock status. The `run` function enters a continuous loop where it calls `sampler.sample()`, ticks the `Tracker` with the resulting observation, updates the shared live state, and attempts to maintain the system tray icon.
+- **Side Effects:** The code interacts heavily with external systems: it reads/writes to the filesystem via the `Store` (opening/saving the database), interacts with the OS via `platform::detect_focus()` and `ksni::blocking::TrayMethods` (for the tray), and potentially spawns a network server via `web::spawn`.
+- **Error Handling:** The `run` function handles errors during store opening and dashboard spawning by logging warnings and continuing or setting the component to `None`. The main loop catches errors from `tracker.tick()` and logs them without halting the daemon.
 
 ## 4. Dependencies & Configuration
 **Environment & Configuration:**
 - No environment variables or external configurations required.
 
 **Module Dependencies:**
-- **Standard/External:** `std::sync::atomic`, `std::sync::Arc`, `std::time::Duration`, `std::time::Instant`, `anyhow`, `signal_hook`.
-- **Internal:** [config.md](/config.md), [platform.rs](/platform.rs), [FocusSource](/platform.rs), [Session](/platform.rs), [WindowInfo](/platform.rs), [project.md](/project.md), [report.rs](/report.rs), [store.md](/store.rs), [tracker.md](/tracker.rs), [tray.rs](/tray.rs), [web.md](/web.rs), [sync.md](/sync.rs).
+- **Standard/External:** `std::sync::atomic`, `std::sync::Arc`, `std::time::Duration`, `std::time::Instant`, `anyhow`.
+- **Internal:** [config.rs](/config.md), [platform.rs](/platform.md), [project.rs](/project.md), [report.rs](/report.md), [store.rs](/store.md), [sync.rs](/sync.md), [tracker.rs](/tracker.md), [tray.rs](/tray.md), [web.rs](/web.md).

@@ -7,7 +7,7 @@
       "name": "PATHS",
       "parent": "",
       "signature": "pub const PATHS: [&str; 2] = [\"README.md\", \"reports\"];",
-      "description": "An array defining the relative paths where reports are stored in the repository, intended for git tracking.",
+      "description": "Defines the relative paths where reports are stored, intended for use with git add.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -21,11 +21,11 @@
       "name": "monday_of",
       "parent": "",
       "signature": "pub fn monday_of(day: NaiveDate) -> NaiveDate",
-      "description": "Calculates the date that corresponds to the Monday of the ISO week containing the input date.",
+      "description": "Calculates the date of the Monday belonging to the week that contains the given NaiveDate.",
       "params": {
         "day": "The date to check"
       },
-      "returns": "The date of the Monday of that week",
+      "returns": "The Monday date of the week",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -37,11 +37,11 @@
       "name": "week_path",
       "parent": "",
       "signature": "pub fn week_path(monday: NaiveDate) -> String",
-      "description": "Generates a standardized file path string for a specific ISO week, formatted as YYYY/YYYY-WW.md.",
+      "description": "Generates the specific file path string for a given week, adhering to ISO week numbering conventions (e.g., \"YYYY/YYYY-WWW.md\").",
       "params": {
         "monday": "The Monday date of the week"
       },
-      "returns": "The formatted file path string",
+      "returns": "A string representing the file path",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -53,11 +53,11 @@
       "name": "midnight",
       "parent": "",
       "signature": "fn midnight(day: NaiveDate) -> i64",
-      "description": "Converts a given NaiveDate into a Unix timestamp representing midnight (00:00:00) in the local timezone, falling back to UTC if local time conversion fails.",
+      "description": "Converts a NaiveDate into a Unix timestamp representing midnight of that day in the local timezone, falling back to UTC if local conversion fails.",
       "params": {
         "day": "The date to convert"
       },
-      "returns": "The Unix timestamp for midnight",
+      "returns": "The timestamp (i64)",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -69,11 +69,11 @@
       "name": "local_day",
       "parent": "",
       "signature": "fn local_day(ts: i64) -> NaiveDate",
-      "description": "Converts a Unix timestamp into a NaiveDate object using the local timezone, defaulting to a zero date if conversion fails.",
+      "description": "Converts a Unix timestamp (i64) into a NaiveDate by interpreting it in the local timezone.",
       "params": {
         "ts": "The Unix timestamp"
       },
-      "returns": "The NaiveDate corresponding to the timestamp, or a default date",
+      "returns": "The corresponding NaiveDate, or default if conversion fails",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -85,11 +85,11 @@
       "name": "hm",
       "parent": "",
       "signature": "fn hm(ts: i64) -> String",
-      "description": "Converts a Unix timestamp into a formatted time string (HH:MM) using the local timezone, defaulting to an empty string if conversion fails.",
+      "description": "Converts a Unix timestamp (i64) into a formatted time string (HH:MM) using the local timezone.",
       "params": {
         "ts": "The Unix timestamp"
       },
-      "returns": "The time string in HH:MM format, or an empty string",
+      "returns": "The formatted time string (HH:MM), or default if conversion fails",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -101,13 +101,13 @@
       "name": "clip",
       "parent": "",
       "signature": "fn clip(b: &Block, from: i64, to: i64) -> i64",
-      "description": "Calculates the overlapping duration in seconds between a given Block and a specified time range [from, to], ensuring the result is non-negative.",
+      "description": "Calculates the overlapping duration in seconds between a block's time range and a specified time window.",
       "params": {
         "b": "The Block to check",
-        "from": "Start of the clipping range",
-        "to": "End of the clipping range"
+        "from": "The start timestamp of the window",
+        "to": "The end timestamp of the window"
       },
-      "returns": "The duration of the overlap in seconds",
+      "returns": "The duration of the overlap in seconds (>= 0)",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -119,7 +119,7 @@
       "name": "esc",
       "parent": "",
       "signature": "fn esc(s: &str) -> String",
-      "description": "Escapes specific characters in a string (like backticks, asterisks, underscores, etc.) by prepending a backslash, preparing it for Markdown rendering.",
+      "description": "Escapes special characters in a string that have meaning in Markdown, by prepending a backslash to them.",
       "params": {
         "s": "The input string"
       },
@@ -135,7 +135,7 @@
       "name": "row",
       "parent": "",
       "signature": "fn row(cells: &[String]) -> String",
-      "description": "Formats a slice of strings into a Markdown table row string, enclosed by pipe characters.",
+      "description": "Formats a slice of strings into a Markdown table row string.",
       "params": {
         "cells": "A slice of strings representing the cells in the row"
       },
@@ -151,7 +151,7 @@
       "name": "dur_or_blank",
       "parent": "",
       "signature": "fn dur_or_blank(secs: i64) -> String",
-      "description": "Converts a duration in seconds to a formatted string using fmt_dur if the duration is positive; otherwise, it returns an empty string.",
+      "description": "Converts a duration in seconds to a formatted string using fmt_dur, or returns an empty string if the duration is zero or less.",
       "params": {
         "secs": "The duration in seconds"
       },
@@ -159,7 +159,7 @@
       "raises": [],
       "side_effects": "",
       "calls": [
-        "report.fmt_dur"
+        "fmt_dur"
       ],
       "docstring_drift": ""
     },
@@ -169,11 +169,11 @@
       "name": "ranked",
       "parent": "",
       "signature": "fn ranked(map: BTreeMap<&str, i64>) -> Vec<(&str, i64)>",
-      "description": "Sorts a map of names to time durations. It filters out entries with zero or less time, then sorts the remaining entries first by total time in descending order, and secondarily by name in ascending order.",
+      "description": "Sorts a map of names to total seconds, first by total time in descending order, and then alphabetically by name in ascending order.",
       "params": {
-        "map": "A BTreeMap mapping names to time durations"
+        "map": "A BTreeMap mapping names to total seconds"
       },
-      "returns": "A vector of tuples containing the name and its duration, sorted by rank",
+      "returns": "A vector of tuples containing the name and total seconds, sorted by rank",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -185,7 +185,7 @@
       "name": "RUN_GAP",
       "parent": "",
       "signature": "const RUN_GAP: i64 = 30 * 60;",
-      "description": "A constant representing the maximum gap (in seconds) allowed between activity blocks of the same project, editor, and machine to be considered part of the same continuous session.",
+      "description": "Defines the maximum time gap (in seconds) allowed between blocks of the same project/editor/machine to be considered part of the same continuous run.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -198,8 +198,8 @@
       "label": "Struct",
       "name": "Run",
       "parent": "",
-      "signature": "struct Run<'a> { session: Option<&'a str>, project: &'a str, editor: &'a str, machine: &'a str, start: i64, end: i64, secs: i64, n: usize, }",
-      "description": "Represents a single continuous session of activity blocks within a day, tracking its start, end, total duration, and count of constituent blocks.",
+      "signature": "struct Run<'a> { session: Option<&'a str>, project: &'a str, editor: &'a str, machine: &'a str, start: i64, end: i64, secs: i64, n: usize }",
+      "description": "Represents a single continuous work session or run identified within a day's blocks, tracking its boundaries and aggregated time.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -212,8 +212,8 @@
       "label": "Type",
       "name": "Day",
       "parent": "",
-      "signature": "type Day<'a> = (NaiveDate, i64, BTreeMap<&'a str, i64>, Vec<Run<'a>>);",
-      "description": "A type alias representing a single day's summary, containing its date, total time, a map of machine times, and a list of identified activity runs.",
+      "signature": "type Day<'a> = (NaiveDate, i64, BTreeMap<&'a str, i64>, Vec<Run<'a>>)",
+      "description": "A type alias representing a single day's summary, containing the date, total time, time per machine, and a list of identified runs.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -226,8 +226,8 @@
       "label": "Struct",
       "name": "Week",
       "parent": "",
-      "signature": "struct Week<'a> { monday: NaiveDate, total: i64, machines: Vec<(&'a str, i64)>, projects: Vec<(&'a str, i64, BTreeMap<&'a str, i64>)>, days: Vec<Day<'a>>, }",
-      "description": "Aggregates all activity data for a single ISO week, summarizing total time, machine contributions, project breakdowns, and daily runs.",
+      "signature": "struct Week<'a> { monday: NaiveDate, total: i64, machines: Vec<(&'a str, i64)>, projects: Vec<(&'a str, i64, BTreeMap<&'a str, i64>)>, days: Vec<Day<'a>> }",
+      "description": "Aggregates all activity data for a single week, calculating total time, machine shares, project contributions, and daily breakdowns.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -241,12 +241,12 @@
       "name": "Week::new",
       "parent": "Week",
       "signature": "fn new(monday: NaiveDate, blocks: &[&'a Block]) -> Self",
-      "description": "Constructs a new Week instance by processing a slice of blocks that overlap the specified week. It calculates total time and aggregates time per machine and per project.",
+      "description": "Constructs a new Week instance by processing a slice of blocks that overlap the specified week. It calculates total time and aggregates data for machines and projects, then iterates over 7 days to build detailed daily summaries, including identifying continuous runs.",
       "params": {
-        "monday": "The Monday date defining the start of the week",
-        "blocks": "A slice of blocks overlapping this week"
+        "monday": "The starting Monday date of the week",
+        "blocks": "A slice of blocks overlapping the week"
       },
-      "returns": "A fully initialized Week struct",
+      "returns": "A fully constructed Week struct",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -258,9 +258,11 @@
       "name": "Week::worked",
       "parent": "Week",
       "signature": "fn worked(&self) -> usize",
-      "description": "Counts the number of days within the week that recorded any activity time greater than zero.",
-      "params": {},
-      "returns": "The count of days with recorded activity",
+      "description": "Counts the number of days within the week that recorded any activity (total time greater than zero).",
+      "params": {
+        "self": ""
+      },
+      "returns": "The count of days with activity",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -273,7 +275,9 @@
       "parent": "Week",
       "signature": "fn dates(&self) -> String",
       "description": "Generates a human-readable date range string for the week, adjusting the format based on whether the week spans across month or year boundaries.",
-      "params": {},
+      "params": {
+        "self": ""
+      },
       "returns": "A string representing the start and end dates of the week",
       "raises": [],
       "side_effects": "",
@@ -286,14 +290,18 @@
       "name": "Week::body",
       "parent": "Week",
       "signature": "fn body(&self) -> Vec<String>",
-      "description": "Generates the main content body of the weekly Markdown report. It structures the output with sections for summary statistics (total time, days worked, projects), machine breakdown, project breakdown, daily activity logs, and detailed block runs.",
-      "params": {},
+      "description": "Generates the main content of the weekly report in Markdown format. It includes summary statistics for total time, days worked, projects, and a detailed breakdown of activity by machine, project, and day, including individual runs.",
+      "params": {
+        "self": ""
+      },
       "returns": "A vector of strings, where each string is a line of the Markdown report body",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "report.fmt_dur",
-        "weekly.share"
+        "fmt_dur",
+        "esc",
+        "row",
+        "dur_or_blank"
       ],
       "docstring_drift": ""
     },
@@ -303,12 +311,12 @@
       "name": "share",
       "parent": "",
       "signature": "fn share(s: i64, total: i64) -> String",
-      "description": "Calculates the percentage share of a sub-total (s) relative to a grand total, rounding to the nearest whole number.",
+      "description": "Calculates and formats the percentage share of a given time segment (s) relative to a total time (total).",
       "params": {
-        "s": "The sub-total time",
-        "total": "The grand total time"
+        "s": "The segment's time in seconds",
+        "total": "The total time in seconds"
       },
-      "returns": "A string representing the percentage (e.g., \"50%\")",
+      "returns": "A string representing the percentage (e.g., \"75%\")",
       "raises": [],
       "side_effects": "",
       "calls": [],
@@ -320,7 +328,7 @@
       "name": "FOOTER",
       "parent": "",
       "signature": "const FOOTER: &str = \"_Written by codeclock on every sync, from every machine's time._\";",
-      "description": "A fixed string used as the footer for all generated weekly reports.",
+      "description": "A static footer string appended to the end of all generated reports.",
       "params": {},
       "returns": "",
       "raises": [],
@@ -334,7 +342,7 @@
       "name": "finish",
       "parent": "",
       "signature": "fn finish(mut lines: Vec<String>) -> String",
-      "description": "Finalizes a report by appending the standard footer and joining all collected lines into a single string separated by newlines.",
+      "description": "Appends the predefined footer to a list of report lines and joins them into a single string.",
       "params": {
         "lines": "The vector of report lines"
       },
@@ -350,19 +358,18 @@
       "name": "week_page",
       "parent": "",
       "signature": "fn week_page(w: &Week, prev: Option<NaiveDate>, next: Option<NaiveDate>) -> String",
-      "description": "Generates the full Markdown content for a specific weekly detail page. It includes navigation links to the previous and next weeks, followed by the detailed body content.",
+      "description": "Generates the detailed Markdown content for a specific ISO week page. It includes navigation links to the previous and next weeks, and calls Week::body() to render the core data.",
       "params": {
-        "w": "The Week data structure",
-        "prev": "Optional date of the previous week",
-        "next": "Optional date of the next week"
+        "w": "The Week object containing the data for the current week",
+        "prev": "Optional date of the previous week"
       },
       "returns": "The complete Markdown string for the weekly page",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "weekly.week_path",
-        "weekly.Week::body",
-        "weekly.finish"
+        "week_path",
+        "Week::body",
+        "finish"
       ],
       "docstring_drift": ""
     },
@@ -372,19 +379,19 @@
       "name": "front_page",
       "parent": "",
       "signature": "fn front_page(w: &Week, has_page: bool, last: Option<NaiveDate>) -> String",
-      "description": "Generates the content for the current week's summary page (README.md). It includes links to the index, the last week, and the current week's detailed page if it exists.",
+      "description": "Generates the content for the repository's main README.md file, summarizing the current week's data and providing links to the last week's page and the current week's detailed page if it exists.",
       "params": {
-        "w": "The Week data structure for the current week",
-        "has_page": "A boolean indicating if a detailed weekly page exists for this week",
+        "w": "The Week object for the current week",
+        "has_page": "Boolean indicating if the detailed weekly page exists",
         "last": "Optional date of the last recorded week"
       },
       "returns": "The complete Markdown string for the front page",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "weekly.week_path",
-        "weekly.Week::body",
-        "weekly.finish"
+        "week_path",
+        "Week::body",
+        "finish"
       ],
       "docstring_drift": ""
     },
@@ -394,18 +401,18 @@
       "name": "index_page",
       "parent": "",
       "signature": "fn index_page(weeks: &[Week]) -> String",
-      "description": "Generates the global index page (reports/README.md). It groups all provided weeks by year, iterating in reverse chronological order to list summaries, including total time and top project for each week.",
+      "description": "Generates the comprehensive index page (reports/README.md), listing all recorded weeks. It groups weeks by year and displays summary statistics for each week, ordered newest first.",
       "params": {
-        "weeks": "A slice of all Week structures"
+        "weeks": "A slice of all Week objects recorded"
       },
       "returns": "The complete Markdown string for the index page",
       "raises": [],
       "side_effects": "",
       "calls": [
-        "weekly.Week::worked",
-        "weekly.Week::dates",
-        "weekly.Week::body",
-        "weekly.finish"
+        "fmt_dur",
+        "row",
+        "Week::worked",
+        "Week::body"
       ],
       "docstring_drift": ""
     },
@@ -415,12 +422,12 @@
       "name": "put",
       "parent": "",
       "signature": "fn put(path: &Path, text: &str) -> Result<bool>",
-      "description": "Writes the provided text content to the specified file path. It first checks if the file already contains the exact text; if so, it returns false (no change). If the file does not exist or content differs, it ensures the parent directories exist and writes the content, returning true (change occurred).",
+      "description": "Writes the provided text content to the specified path on the filesystem, but only if the file does not already contain that exact content. It ensures the parent directories exist before writing.",
       "params": {
-        "path": "The target file path",
+        "path": "The target path for the file",
         "text": "The content to write"
       },
-      "returns": "A Result containing a boolean indicating if the file was written/modified",
+      "returns": "A Result containing a boolean indicating if the file was newly written (true) or already existed (false)",
       "raises": [
         "anyhow::Error when directory creation or file writing fails"
       ],
@@ -434,25 +441,25 @@
       "name": "update",
       "parent": "",
       "signature": "pub fn update(store: &Store, dir: &Path, today: NaiveDate) -> Result<bool>",
-      "description": "Serves as the primary entry point for report generation. It aggregates all activity blocks from the store into weekly summaries. It then iterates through all relevant weeks, generating and writing the weekly detail page, the global index page, and the current week's front page. It returns true if any file was written or deleted.",
+      "description": "Orchestrates the complete rebuilding of all weekly reports within the specified directory from the data store. It first aggregates all blocks into weekly buckets, generates the weekly, index, and front pages, and manages file creation/deletion based on data presence. It returns true if any file was modified.",
       "params": {
-        "store": "The data store containing activity blocks",
+        "store": "The data store containing all activity blocks",
         "dir": "The root directory where reports should be written",
-        "today": "The current date used to determine the current week"
+        "today": "The current date used to determine the current week's context"
       },
-      "returns": "A Result containing a boolean indicating if any file was modified or deleted",
+      "returns": "A Result containing a boolean indicating if any report file was changed",
       "raises": [
-        "anyhow::Error when filesystem operations fail"
+        "anyhow::Error when reading from or writing to the filesystem"
       ],
-      "side_effects": "Reads from the Store, writes/deletes files in the filesystem",
+      "side_effects": "Reads from the Store, reads/writes to the filesystem",
       "calls": [
-        "weekly.monday_of",
-        "weekly.local_day",
-        "weekly.Week::new",
-        "weekly.week_path",
-        "weekly.put",
-        "weekly.index_page",
-        "weekly.front_page"
+        "monday_of",
+        "local_day",
+        "Week::new",
+        "week_page",
+        "index_page",
+        "front_page",
+        "put"
       ],
       "docstring_drift": ""
     }
