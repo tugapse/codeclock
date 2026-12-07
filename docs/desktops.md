@@ -22,10 +22,18 @@ codeclock needs three things from the desktop: which window has focus, how long 
 
 **Focused window:** GNOME does not let apps see the focused window on Wayland, so codeclock installs a small GNOME Shell extension, `codeclock@tugapse.github.io`, that answers which window has focus over D-Bus. It sees native Wayland and XWayland windows alike, so VS Code needs no special flags.
 
-- codeclock writes the extension to `~/.local/share/gnome-shell/extensions/` and adds it to GNOME's enabled extensions the first time it runs on GNOME. GNOME Shell only finds new extensions when it starts, so **log out and back in once** after installing codeclock. You can see the extension in the Extensions app.
+- codeclock writes the extension to `~/.local/share/gnome-shell/extensions/` and adds it to GNOME's enabled extensions the first time it runs on GNOME. GNOME Shell only finds new extensions when it starts, so **log out and back in once** after installing codeclock. You can see the extension in the Extensions app. Tested on Ubuntu 24.04 (GNOME 46) with the VS Code snap as a native Wayland window:
+
+  ```text
+  focus:        gnome
+  window:       code_code | "main.rs - shop - Visual Studio Code" | pid Some(4508)
+  editor:       VS Code
+  counting:     yes
+  ```
 - Until the extension loads, and while GNOME turns extensions off (on the lock screen), codeclock reads the focus through X11, which only covers apps running under XWayland. `codeclock status` then shows `focus: gnome (extension not loaded, x11)`; with the extension it shows `focus: gnome`.
 - codeclock asks `org.gnome.Shell`, a name only GNOME Shell can own, so the answer comes from the shell. Like X11's `_NET_ACTIVE_WINDOW`, any app of your session can ask the extension for the focused window's title.
 - If GNOME has user extensions turned off, turn them on in the Extensions app. GNOME 44 and older are not supported by the extension: there codeclock only sees XWayland apps (start VS Code with `--ozone-platform=x11`).
+- To remove the extension, delete `~/.local/share/gnome-shell/extensions/codeclock@tugapse.github.io` and log out. codeclock installs it again the next time it runs on GNOME.
 
 **Tray icon:** GNOME has no tray of its own. Ubuntu ships the AppIndicator extension; on other distributions install "AppIndicator and KStatusNotifierItem Support". GNOME cannot show text next to the icon, so the times appear in its tooltip and menu.
 

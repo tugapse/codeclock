@@ -18,7 +18,7 @@ To add an editor, find its window class with `codeclock status` while it has foc
 | Editor | Notes |
 | --- | --- |
 | VS Code (deb, rpm, AUR, tarball) | Class `code` on X11 and on Wayland (KDE). Works out of the box. |
-| VS Code snap (Ubuntu) | Class `code_code`. Included in the defaults. |
+| VS Code snap (Ubuntu) | Class `code_code`, on X11 and on Wayland (GNOME). Included in the defaults. |
 | VS Code flatpak | The class matches, but the process id is inside the sandbox, so the process name and working directory cannot be read. Projects are found from the window title only. |
 | VSCodium, Code - OSS | Process names `codium` and `code-oss` are in the defaults; add their window classes if needed. |
 | JetBrains IDEs, Zed, Sublime Text | Work once added to `[[editors]]`, as long as the window title contains the project folder name (they do by default). |

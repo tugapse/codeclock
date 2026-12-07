@@ -147,6 +147,8 @@ All blocks are your time; `editor` only says which editor it was counted in. Del
 systemctl --user disable --now codeclock.service
 rm ~/.config/systemd/user/codeclock.service ~/.local/bin/codeclock
 rm -r ~/.config/codeclock ~/.local/share/codeclock   # also deletes your recorded time
+gnome-extensions disable codeclock@tugapse.github.io   # GNOME only
+rm -r ~/.local/share/gnome-shell/extensions/codeclock@tugapse.github.io
 ```
 
 On Windows, Quit codeclock from its icon, then:
