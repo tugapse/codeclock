@@ -7,7 +7,7 @@ Start with `codeclock status`, run from another window while the editor has focu
 | `codeclock status` shows | Cause | Fix |
 | --- | --- | --- |
 | `focus: none` | No focus module for this desktop | See [Desktops and systems](desktops.md) |
-| `window: (no focused window this source can see)` while the editor has focus | The editor is a native Wayland window on a desktop where codeclock only sees X11 | On GNOME, start the editor in X11 mode; see [Desktops and systems](desktops.md) |
+| `window: (no focused window this source can see)` while the editor has focus | The editor is a native Wayland window on a desktop where codeclock only sees X11 | On GNOME, log out and back in once so the codeclock extension loads (`focus: gnome`); see [Desktops and systems](desktops.md) |
 | `editor: -` | The window class and process name are not in `[[editors]]` | Add them; see [Editors and projects](editors-and-projects.md) |
 | `project: -` | The open folder is not directly under a project root | Open the project folder itself, or add its parent to `project_roots` |
 | `locked: yes` while unlocked | The locker leaves logind's hint set | Report it with your desktop and locker |

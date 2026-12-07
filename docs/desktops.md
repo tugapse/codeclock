@@ -6,8 +6,8 @@ codeclock needs three things from the desktop: which window has focus, how long 
 
 | Desktop | Focused window | Idle time | Locked screen | Tray icon |
 | --- | --- | --- | --- | --- |
-| GNOME on X11 | Yes (X11) | Yes (Mutter) | Yes | With an AppIndicator extension |
-| GNOME on Wayland | Only XWayland apps (X11) | Yes (Mutter) | Yes | With an AppIndicator extension |
+| GNOME 45+ on X11 | Yes (GNOME Shell extension, X11 until it loads) | Yes (Mutter) | Yes | With an AppIndicator extension |
+| GNOME 45+ on Wayland | Yes (GNOME Shell extension; only XWayland apps until it loads) | Yes (Mutter) | Yes | With an AppIndicator extension |
 | KDE Plasma 5.27 and 6 on Wayland | Yes (KWin script) | Yes (Wayland `ext-idle-notify`) | Yes | Yes |
 | KDE Plasma on X11 | Yes (KWin script) | Often not (see below) | Yes | Yes |
 | Xfce, Cinnamon, MATE and other X11 desktops | Yes (X11) | Usually (`org.freedesktop.ScreenSaver`) | Depends on the locker | Usually |
@@ -20,7 +20,12 @@ codeclock needs three things from the desktop: which window has focus, how long 
 
 ## GNOME
 
-**Wayland:** GNOME does not let apps see the focused window, so codeclock reads it through X11, which only covers apps running under XWayland. VS Code runs under XWayland unless it is started in native Wayland mode. If `codeclock status` shows no window while VS Code has focus, start VS Code in X11 mode: add `--ozone-platform=x11` to `~/.config/code-flags.conf` (Arch and others) or to the launcher. The snap package on Ubuntu already does this.
+**Focused window:** GNOME does not let apps see the focused window on Wayland, so codeclock installs a small GNOME Shell extension, `codeclock@tugapse.github.io`, that answers which window has focus over D-Bus. It sees native Wayland and XWayland windows alike, so VS Code needs no special flags.
+
+- codeclock writes the extension to `~/.local/share/gnome-shell/extensions/` and adds it to GNOME's enabled extensions the first time it runs on GNOME. GNOME Shell only finds new extensions when it starts, so **log out and back in once** after installing codeclock. You can see the extension in the Extensions app.
+- Until the extension loads, and while GNOME turns extensions off (on the lock screen), codeclock reads the focus through X11, which only covers apps running under XWayland. `codeclock status` then shows `focus: gnome (extension not loaded, x11)`; with the extension it shows `focus: gnome`.
+- codeclock asks `org.gnome.Shell`, a name only GNOME Shell can own, so the answer comes from the shell. Like X11's `_NET_ACTIVE_WINDOW`, any app of your session can ask the extension for the focused window's title.
+- If GNOME has user extensions turned off, turn them on in the Extensions app. GNOME 44 and older are not supported by the extension: there codeclock only sees XWayland apps (start VS Code with `--ozone-platform=x11`).
 
 **Tray icon:** GNOME has no tray of its own. Ubuntu ships the AppIndicator extension; on other distributions install "AppIndicator and KStatusNotifierItem Support". GNOME cannot show text next to the icon, so the times appear in its tooltip and menu.
 

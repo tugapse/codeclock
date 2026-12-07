@@ -1,0 +1,7 @@
+{
+  "uuid": "codeclock@tugapse.github.io",
+  "name": "codeclock focus",
+  "description": "Tells codeclock which window has focus, so it can count time on GNOME under Wayland. Installed and enabled by codeclock.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/tugapse/codeclock"
+}

@@ -21,8 +21,7 @@ It does not depend on any editor or desktop: it is a small standalone Rust progr
 
 | Desktop | Status |
 | --- | --- |
-| GNOME on X11 | Supported |
-| GNOME on Wayland | Supported for apps under XWayland (VS Code in X11 mode) |
+| GNOME 45 and later, Wayland or X11 | Supported (through a GNOME Shell extension; log out and back in once) |
 | KDE Plasma 5 and 6, Wayland or X11 | Supported (through a KWin script) |
 | Other X11 desktops and window managers | Supported; idle time depends on the desktop |
 | Windows 10 and 11 | Supported |
@@ -160,5 +159,5 @@ Remove-Item -Recurse $env:APPDATA\codeclock, $env:LOCALAPPDATA\codeclock   # als
 
 ## Roadmap
 
-- Focus modules for Sway, Hyprland and GNOME on Wayland, and a basic mode for desktops without one.
+- Focus modules for Sway and Hyprland, and a basic mode for desktops without one.
 - Counting time spent by AI agents working on a project.
